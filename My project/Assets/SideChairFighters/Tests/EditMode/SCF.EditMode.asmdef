@@ -1,0 +1,1 @@
+{"name":"SCF.EditMode","references":["SCF","SCF.Editor"],"optionalUnityReferences":["TestAssemblies"],"includePlatforms":["Editor"]}

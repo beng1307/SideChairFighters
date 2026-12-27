@@ -1,0 +1,27 @@
+/Build/
+/My project/[Ll]ibrary/
+/My project/[Tt]emp/
+/My project/[Oo]bj/
+/My project/[Ll]ogs/
+/My project/[Uu]ser[Ss]ettings/
+/My project/[Bb]uild*/
+/My project/MemoryCaptures/
+/My project/Recordings/
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.pidb
+*.pdb
+*.log
+*.tmp
+*.keystore
+*.pfx
+.env*
+steam_appid.txt
+__pycache__/
+.DS_Store
+Thumbs.db

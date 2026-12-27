@@ -1,0 +1,5 @@
+{
+  "name": "SCF",
+  "rootNamespace": "SCF",
+  "references": ["Unity.InputSystem","com.rlabrecque.steamworks.net"]
+}
