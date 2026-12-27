@@ -36,6 +36,11 @@ with ZipFile(archive) as bundle:
         raise SystemExit("Abweichende Build-Kennung")
     if bundle.read("steam_appid.txt").strip() != b"480" or info["privateAppId"] != 480:
         raise SystemExit("Ungültiges Testprofil")
+    model_files = ("README", "am/final.mdl", "graph/HCLr.fst", "graph/Gr.fst")
+    for field, model in (("model", "vosk-model-small-de-0.15"), ("englishModel", "vosk-model-small-en-us-0.15")):
+        model_root = prefix + "SideChairFighters/Voice/" + model + "/"
+        if info.get(field) != model or not all(model_root + path in needed for path in model_files):
+            raise SystemExit("Sprachmodell und Build-Metadaten stimmen nicht überein: " + model)
     for name in names:
         if (name.startswith("/") or ":" in name or "\\" in name or ".." in PurePosixPath(name).parts or
                 name.lower().endswith((".log", ".pdb", ".cs", ".meta"))):

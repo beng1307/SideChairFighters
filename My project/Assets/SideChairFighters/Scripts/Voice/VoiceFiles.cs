@@ -1,12 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 
 namespace SCF
 {
     public static class VoiceFiles
     {
         public const string Model = "vosk-model-small-de-0.15";
+        public const string EnglishModel = "vosk-model-small-en-us-0.15";
         public static string Root(string streamingAssetsPath)
         {
             return Path.GetFullPath(Path.Combine(streamingAssetsPath, "SideChairFighters", "Voice"));
@@ -34,6 +37,20 @@ namespace SCF
             Require(root, Model + "/ivector/splice.conf", 35);
             Require(root, Model + "/COPYING");
             Require(root, Model + "/README");
+            Require(root, EnglishModel + "/am/final.mdl", 15962575);
+            Require(root, EnglishModel + "/graph/HCLr.fst", 22416994);
+            Require(root, EnglishModel + "/graph/Gr.fst", 24013795);
+            Require(root, EnglishModel + "/graph/disambig_tid.int", 102);
+            Require(root, EnglishModel + "/graph/phones/word_boundary.int", 1761);
+            Require(root, EnglishModel + "/conf/mfcc.conf", 131);
+            Require(root, EnglishModel + "/conf/model.conf", 290);
+            Require(root, EnglishModel + "/ivector/final.dubm", 168048);
+            Require(root, EnglishModel + "/ivector/final.ie", 8288887);
+            Require(root, EnglishModel + "/ivector/final.mat", 44975);
+            Require(root, EnglishModel + "/ivector/global_cmvn.stats", 1080);
+            Require(root, EnglishModel + "/ivector/online_cmvn.conf", 95);
+            Require(root, EnglishModel + "/ivector/splice.conf", 35);
+            Require(root, EnglishModel + "/README", 199);
             foreach (var notice in new[] { "NOTICE", "Apache-2.0", "GCC-Runtime-Exception", "GPL-3", "OpenBLAS", "Winpthreads" })
                 Require(root, "Licenses/" + notice + ".txt");
         }
@@ -48,13 +65,21 @@ namespace SCF
         public static string SmokeTest(string streamingAssetsPath, GermanCommands commands)
         {
             var timer = Stopwatch.StartNew();
-            using (var recognizer = new VoskRecognizer(streamingAssetsPath, commands.Phrases))
+            int missing = TestModel(streamingAssetsPath, commands.Phrases, false);
+            bool english = commands.EnglishPhrases.Any();
+            if (english) missing += TestModel(streamingAssetsPath, commands.EnglishPhrases, true);
+            return "Vosk 0.3.45 Win64, " + (english ? "de/en-us" : "de") + "-0.15, je 1 s Stille in "
+                + timer.ElapsedMilliseconds + " ms, fehlende Wörter: " + missing;
+        }
+
+        static int TestModel(string streamingAssetsPath, IEnumerable<string> phrases, bool english)
+        {
+            using (var recognizer = new VoskRecognizer(streamingAssetsPath, phrases, english))
             {
                 var silence = new short[320];
                 for (int i = 0; i < 50; i++) recognizer.Accept(silence);
                 if (recognizer.Finish() != "") throw new InvalidDataException("Unerwartete Ausgabe bei Stille.");
-                return "Vosk 0.3.45 Win64, Modell de-0.15, 1 s Stille in " + timer.ElapsedMilliseconds
-                    + " ms, fehlende Wörter: " + recognizer.MissingWords;
+                return recognizer.MissingWords;
             }
         }
     }

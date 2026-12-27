@@ -7,13 +7,21 @@ namespace SCF
     public sealed class SpeechGate
     {
         public const int Samples = 320;
-        const int LeadFrames = 8, QuietFrames = 21, MaxFrames = 200;
+        const int LeadFrames = 8, MaxFrames = 200;
+        readonly int quietFrames;
         readonly short[] lead = new short[LeadFrames * Samples];
-        readonly short[] speech = new short[(MaxFrames + LeadFrames + QuietFrames) * Samples];
+        readonly short[] speech;
         int leadIndex, count, quiet;
         bool discard;
         double noise = 0.001;
         public double EndTime { get; private set; }
+
+        public SpeechGate(bool english = false)
+        {
+            // Keep the negation with the command during a pause after "No, ...".
+            quietFrames = english ? 25 : 21;
+            speech = new short[(MaxFrames + LeadFrames + quietFrames) * Samples];
+        }
 
         public void Clear()
         {
@@ -36,7 +44,7 @@ namespace SCF
             if (discard)
             {
                 if (loud) quiet = 0;
-                else if (++quiet >= QuietFrames) Clear();
+                else if (++quiet >= quietFrames) Clear();
                 return null;
             }
             if (count == 0 && !loud)
@@ -55,7 +63,7 @@ namespace SCF
             quiet = loud ? 0 : quiet + 1;
             Array.Copy(frame, 0, speech, count, Samples);
             count += Samples;
-            if (quiet >= QuietFrames) return Finish();
+            if (quiet >= quietFrames) return Finish();
             if (count >= speech.Length)
             {
                 // Don't chop a conversation into accidental standalone commands.

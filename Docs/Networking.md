@@ -4,7 +4,7 @@
 
 - NET-001 · Beide PCs bestätigen Sitzung, Rolle, Build, Protokoll und Inhalte. Die Sitzung akzeptiert nur den erwarteten Teilnehmer. Ladebestätigung vor gemeinsamem Start.
 - NET-002 · Der Host simuliert beide Körper. Gast und Host dürfen nur eine bekannte Aktion für die eigene Figur beantragen. Pro Befehl maximal ein Versuch und ein Ausdauerabzug. Keine alten Tritte nach einer Revanche.
-- NET-003 · Der Gast zeigt zeitlich geglättete vollständige Posen. Verlorene Zustandsbilder dürfen keine Hand dauerhaft versetzen. Wichtige Ereignisse werden zuverlässig und einmalig verarbeitet. Beide Seiten bekommen denselben Sieger.
+- NET-003 · Der Gast zeigt zeitlich geglättete vollständige Posen einschließlich freier X/Z-Bewegung und gedrehter Körper. Verlorene Zustandsbilder dürfen keine Hand dauerhaft versetzen. Wichtige Ereignisse werden zuverlässig und einmalig verarbeitet. Beide Seiten bekommen denselben Sieger.
 
 ## Ist – aktueller Stand
 
@@ -31,6 +31,8 @@
 | Cue, Result, Rematch, Lobby | Zuverlässig. Fortlaufende Ereignisnummer, Art, betroffene Seite und Kontaktzeitpunkt. Ergebnis und Rückkehr entscheidet der Host. |
 
 [PoseBuffer](../My%20project/Assets/SideChairFighters/Scripts/Networking/PoseBuffer.cs) speichert höchstens acht Bilder. Jede Position hat drei vorzeichenbehaftete 16-Bit-Millimeterwerte, jede Rotation vier 16-Bit-Quaternionanteile. 18 Byte Kopf, 4 Byte Tick, 2 Byte Phasen und 420 Byte Posen ergeben 444 Byte. Bei 25 Hz sind das 11.100 Byte/s vor Transportaufwand. Der Gast zeigt das Bild sechs Ticks hinter der geschätzten Hostzeit. Positionen werden linear und Rotationen sphärisch interpoliert. Nach längerer Lücke oder großer Positionskorrektur startet der Puffer neu. Die nächste Runde erhält einen neuen Puffer. Der Gast erzeugt keine eigenen Treffer. DemoGame wartet mit bestätigten Effekten auf den zugehörigen Bildzeitpunkt, höchstens 250 ms. Die Spielregeln bleiben davon unabhängig.
+
+SCF-261227-02 erweitert die zulässigen Zeichenketten im Katalog. Das Nachrichtenformat bleibt bei Protokoll 3. Weder Sprachwahl noch Kamera sind Teil der Pose. Die bisherige Kodierung enthält alle drei Ortskoordinaten und die Rotation jedes Körperpunkts. GuestCircleMovesBothAxesAndReplicatesRotation prüft nach einer Lücke ein vollständiges Bild mit geänderter Position und Drehung sowie die Sperre gegen einen Trainingsstart in der Online-Partie.
 
 ## Ändern und erweitern
 

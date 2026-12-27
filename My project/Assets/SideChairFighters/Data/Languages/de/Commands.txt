@@ -5,5 +5,14 @@ kick.front|Kick ihn|Kick|Tritt ihn|Tritt zu|Gib ihm einen Kick|Tritt ihm in den 
 grab.short|Greif ihn|Pack ihn|Schnapp ihn dir|Pack ihn dir|Halt ihn fest|Greif zu
 grab.release|Lass los|Loslassen|Lass ihn los|Befrei dich|Reiß dich los
 guard.high|Block|Block ab|Deckung|Schütz dich|Hände hoch|Deck dich
-step.in|Geh ran|Näher ran|Geh vor|Vorwärts|Geh zu ihm
-step.out|Zurück|Geh zurück|Abstand|Geh weg|Weich zurück
+step.in|Geh ran|Näher ran|Geh vor|Vorwärts|Geh zu ihm|Geh auf ihn zu
+step.out|Zurück|Geh zurück|Abstand|Geh weg|Weich zurück|Geh auf Abstand
+step.left|Geh nach links|Geh links|Nach links
+step.right|Geh nach rechts|Geh rechts|Nach rechts
+step.in_left|Geh nach vorne links|Geh vor links
+step.in_right|Geh nach vorne rechts|Geh vor rechts
+step.out_left|Geh nach hinten links|Geh zurück links
+step.out_right|Geh nach hinten rechts|Geh zurück rechts
+move.circle|Umkreis ihn|Kreis um ihn
+move.face|Dreh dich zu ihm|Sieh ihn an
+move.stop|Bleib stehen|Stopp

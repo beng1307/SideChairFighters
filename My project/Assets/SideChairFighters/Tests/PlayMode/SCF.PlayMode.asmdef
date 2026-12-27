@@ -1,1 +1,1 @@
-{"name":"SCF.PlayMode","references":["SCF"],"optionalUnityReferences":["TestAssemblies"]}
+{"name":"SCF.PlayMode","references":["SCF","Unity.InputSystem"],"optionalUnityReferences":["TestAssemblies"]}

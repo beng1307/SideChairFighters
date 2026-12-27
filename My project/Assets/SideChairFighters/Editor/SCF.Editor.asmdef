@@ -1,1 +1,1 @@
-{"name":"SCF.Editor","references":["SCF"],"includePlatforms":["Editor"]}
+{"name":"SCF.Editor","references":["SCF","Unity.RenderPipelines.Universal.Runtime","Unity.RenderPipelines.Core.Runtime"],"includePlatforms":["Editor"]}

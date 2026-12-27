@@ -4,6 +4,11 @@ German model vosk-model-small-de-0.15 © 2020 Alpha Cephei Inc.
 https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip
 Unmodified. See the model's README and COPYING (Apache License 2.0).
 
+US English model vosk-model-small-en-us-0.15 © 2020 Alpha Cephei Inc.
+https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+Unmodified. See the model's README and Licenses/Apache-2.0.txt.
+Model listing and license: https://alphacephei.com/vosk/models
+
 Vosk API 0.3.45, Alpha Cephei Inc. libvosk.dll and its three runtime DLLs are
 unmodified files from vosk-0.3.45-py3-none-win_amd64.whl. No Python required.
 https://pypi.org/project/vosk/0.3.45/#files

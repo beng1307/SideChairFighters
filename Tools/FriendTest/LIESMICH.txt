@@ -4,7 +4,8 @@ SIDE CHAIR FIGHTERS     |     Privater Windows-Test für zwei Freunde
    Steam mit zwei befreundeten Konten starten. Beide SideChairFighters.exe
    öffnen, bevor ihr einladet. Steam kann „Spacewar“ anzeigen (Test-ID 480).
 2. Headsets aufsetzen. Unter „Mikrofon testen“ das Gerät wählen und
-   „Aktivieren“ drücken. „Schlag ihn“ ausprobieren. Die Aktion steht oben.
+   die Sprache auswählen. „Aktivieren“ drücken und „Schlag ihn“ oder
+   „Punch him“ ausprobieren. Die erkannte Aktion steht oben.
    Freies Zurufen oder Leertaste zum Sprechen wählen, dann „Zurück“.
 3. Einer klickt „Freundesrunde erstellen“ und „Freund einladen“.
    Der andere nimmt im Steam-Overlay an. Fehlt das Overlay, „Code kopieren“
@@ -17,6 +18,16 @@ SIDE CHAIR FIGHTERS     |     Privater Windows-Test für zwei Freunde
    Lösen      Reiß dich los!           Deckung     Block ab!
    Vor        Geh ran!                 Zurück      Geh zurück!
 
+   Links      Geh nach links!          Rechts      Geh nach rechts!
+   Diagonal   Geh vor links!           Abstand     Geh auf Abstand!
+   Kreisen    Umkreis ihn!             Drehen      Dreh dich zu ihm!
+   Bremsen    Bleib stehen!
+
+   Links und rechts gelten aus Sicht deiner Figur. Ein Ruf ergibt einen
+   Schritt oder einen Bogen. Der Gegner dreht mit, greift aber nur auf
+   Befehl an. Bei englischer Sprache z. B. „Move forward left“, „Move back“,
+   „Circle him“, „Face him“, „Stop“, „Punch him“, „Kick him“, „Block“.
+
    Kurze Rufe mit Pausen. Zu weit weg? Erst rangehen. Esc öffnet die
    Optionen für Mikrofon und Ausstieg. Die Online-Runde läuft dabei weiter.
    Nach dem K. o. für die nächste Runde beide „Revanche“ anklicken.
@@ -24,3 +35,13 @@ SIDE CHAIR FIGHTERS     |     Privater Windows-Test für zwei Freunde
 Kein Pegel? Unter Windows den Mikrofonzugriff für Desktop-Apps erlauben,
 Gerät prüfen und erneut aktivieren. Bei Echo Kopfhörer tragen. Im Spiel
 gibt es keinen Sprachchat. Eure Rufe bleiben auf eurem eigenen PC.
+
+
+ALLEIN ÜBEN
+„Training am PC“ wählen, Figuren einstellen, „Training starten“. Mit Tab
+wechselst du zwischen Rot und Blau. Tastatur und Testfeld funktionieren
+hier auch ohne Steam und ohne Mikrofon. F1 blendet die Hilfe ein oder aus.
+W/A/S/D macht einzelne Schritte, zwei Tasten zusammen ergeben eine Diagonale.
+Q umkreist, E dreht schneller zum Gegner, X bremst. 1 Gerade, 2 Haken,
+3 Kick, 4 Greifen, 5 Lösen, 6 Deckung, 7 vor, 8 zurück. F2 zeigt Messwerte,
+F3 die Kollisionskörper. Gelb markiert aktive Trefferflächen.

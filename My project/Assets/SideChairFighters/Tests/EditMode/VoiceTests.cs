@@ -11,10 +11,12 @@ namespace SCF.Tests
     public sealed class VoiceTests
     {
         const string Asset = "Assets/SideChairFighters/Data/Languages/de/Commands.txt";
+        const string EnglishAsset = "Assets/SideChairFighters/Data/Languages/en/Commands.txt";
         GermanCommands parser;
 
         [OneTimeSetUp]
-        public void Load() => parser = new GermanCommands(AssetDatabase.LoadAssetAtPath<TextAsset>(Asset));
+        public void Load() => parser = new GermanCommands(
+            AssetDatabase.LoadAssetAtPath<TextAsset>(Asset), AssetDatabase.LoadAssetAtPath<TextAsset>(EnglishAsset));
 
         [TestCase("punch.quick", "Schlag ihn|Schlag zu|Hau zu|Box ihn|Hau ihn|Gib ihm|Greif ihn an|Schlag ihm ins Gesicht")]
         [TestCase("punch.heavy", "Gib ihm aufs Maul|Hau ihm eine rein|Hau ihm aufs Maul|Hau fest zu|Schlag hart zu|Gib ihm eine|Zieh durch|Haken")]
@@ -22,12 +24,38 @@ namespace SCF.Tests
         [TestCase("grab.short", "Greif ihn|Pack ihn|Schnapp ihn dir|Pack ihn dir|Halt ihn fest|Greif zu")]
         [TestCase("grab.release", "Lass los|Loslassen|Lass ihn los|Befrei dich|Reiß dich los")]
         [TestCase("guard.high", "Block|Block ab|Deckung|Schütz dich|Hände hoch|Deck dich")]
-        [TestCase("step.in", "Geh ran|Näher ran|Geh vor|Vorwärts|Geh zu ihm")]
-        [TestCase("step.out", "Zurück|Geh zurück|Abstand|Geh weg|Weich zurück")]
+        [TestCase("step.in", "Geh ran|Näher ran|Geh vor|Vorwärts|Geh zu ihm|Geh auf ihn zu")]
+        [TestCase("step.out", "Zurück|Geh zurück|Abstand|Geh weg|Weich zurück|Geh auf Abstand")]
+        [TestCase("step.left", "Geh nach links|Geh links|Nach links")]
+        [TestCase("step.right", "Geh nach rechts|Geh rechts|Nach rechts")]
+        [TestCase("step.in_left", "Geh nach vorne links|Geh vor links")]
+        [TestCase("step.in_right", "Geh nach vorne rechts|Geh vor rechts")]
+        [TestCase("step.out_left", "Geh nach hinten links|Geh zurück links")]
+        [TestCase("step.out_right", "Geh nach hinten rechts|Geh zurück rechts")]
+        [TestCase("move.circle", "Umkreis ihn|Kreis um ihn")]
+        [TestCase("move.face", "Dreh dich zu ihm|Sieh ihn an")]
+        [TestCase("move.stop", "Bleib stehen|Stopp")]
         [TestCase("punch.heavy", "Gib ihm auf das Maul|„GIB IHM AUF'S MAUL!“|Komm, gib ihm jetzt bitte auf’s Maul!")]
         [TestCase("grab.release", "REISS DICH LOS!|Reiß dich bitte los.")]
         [TestCase("guard.high", "HÄNDE HOCH!|ha\u0308nde hoch|Jetzt, Block ab!")]
-        public void AllGermanAliases(string move, string cases)
+        [TestCase("punch.quick", "Punch him|Hit him|Quick punch")]
+        [TestCase("punch.heavy", "Heavy punch|Hit him hard|Throw a hook")]
+        [TestCase("kick.front", "Kick him|Kick|Front kick")]
+        [TestCase("grab.short", "Grab him|Hold him")]
+        [TestCase("grab.release", "Let go|Release him|Break free")]
+        [TestCase("guard.high", "Block|Block it|Hands up")]
+        [TestCase("step.in", "Move forward|Go forward|Move closer|Walk towards him")]
+        [TestCase("step.out", "Move back|Go back|Back away|Keep your distance")]
+        [TestCase("step.left", "Move left|Go left|Step left|PLEASE MOVE LEFT NOW!")]
+        [TestCase("step.right", "Move right|Go right|Step right")]
+        [TestCase("step.in_left", "Move forward left|Go forward left")]
+        [TestCase("step.in_right", "Move forward right|Go forward right")]
+        [TestCase("step.out_left", "Move back left|Go back left")]
+        [TestCase("step.out_right", "Move back right|Go back right")]
+        [TestCase("move.circle", "Circle him|Go around him")]
+        [TestCase("move.face", "Face him|Turn to face him")]
+        [TestCase("move.stop", "Stop|Stand still|Stop moving")]
+        public void CompleteUtteranceMatchesOneMove(string move, string cases)
         {
             foreach (var phrase in cases.Split('|'))
                 Assert.That(parser.Parse(phrase), Is.EqualTo(move), phrase);
@@ -46,6 +74,15 @@ namespace SCF.Tests
         [TestCase("Wenn wir uns morgen treffen, bring bitte den Block vom Tisch mit")]
         [TestCase("Bitte komm mal jetzt Kick")]
         [TestCase("Abstandshalter")]
+        [TestCase("Stopp, Schlag ihn")]
+        [TestCase("Bleib nicht stehen")]
+        [TestCase("Move left and hit him")]
+        [TestCase("Kick him or grab him")]
+        [TestCase("Do not hit him")]
+        [TestCase("Don't kick him")]
+        [TestCase("No, move left")]
+        [TestCase("Stop, punch him")]
+        [TestCase("Face him [unk]")]
         [TestCase("...")]
         [TestCase("")]
         [TestCase(null)]
@@ -62,13 +99,29 @@ namespace SCF.Tests
         public void RejectsBrokenData(string input) =>
             Assert.Throws<InvalidDataException>(() => new GermanCommands(input));
 
+        [TestCase("a.b|Punch")]
+        [TestCase("a.b|Punch\nc.d|Kick")]
+        [TestCase("a.b|Kick|Kick\nc.d|Block")]
+        [TestCase("a.b|Kick\nc.d|Block\ne.f|Stop")]
+        public void RejectsInconsistentTranslations(string input) =>
+            Assert.Throws<InvalidDataException>(() => new GermanCommands("a.b|Kick\nc.d|Block", input));
+
+        [Test]
+        public void EachRecognizerUsesItsOwnVocabulary()
+        {
+            CollectionAssert.Contains(parser.Phrases, "geh nach links");
+            CollectionAssert.DoesNotContain(parser.Phrases, "move left");
+            CollectionAssert.Contains(parser.EnglishPhrases, "move left");
+            CollectionAssert.DoesNotContain(parser.EnglishPhrases, "geh nach links");
+        }
+
         [Test]
         public void TestOnlyJabDoesNotChangeLiveCommands()
         {
             var extra = new GermanCommands(File.ReadAllText(Asset) + "\npunch.jab_left|Linke Gerade");
             Assert.AreEqual("punch.jab_left", extra.Parse("Linke Gerade!"));
             Assert.IsNull(parser.Parse("Linke Gerade"));
-            Assert.AreEqual(8, parser.MoveIds.Count());
+            Assert.AreEqual(17, parser.MoveIds.Count());
         }
 
         [TestCase(48000, 2)]
@@ -83,19 +136,20 @@ namespace SCF.Tests
             Assert.IsTrue(frame.All(s => s == 32767 / channels));
         }
 
-        [Test]
-        public void WaitsForCompletePhraseAndAllowsTwoCalls()
+        [TestCase(false, 21)]
+        [TestCase(true, 25)]
+        public void WaitsForCompletePhraseAndAllowsTwoCalls(bool english, int quietFrames)
         {
-            var gate = new SpeechGate();
+            var gate = new SpeechGate(english);
             var voice = Enumerable.Repeat((short)3000, SpeechGate.Samples).ToArray();
             var silence = new short[SpeechGate.Samples];
-            // Two identical calls, each with a 200 ms pause after the prefix.
+            // A pause just below the end threshold must not detach a negation.
             for (int call = 0; call < 2; call++)
             {
                 for (int i = 0; i < 10; i++) Assert.IsNull(gate.Read(voice, 1));
-                for (int i = 0; i < 10; i++) Assert.IsNull(gate.Read(silence, 2));
+                for (int i = 1; i < quietFrames; i++) Assert.IsNull(gate.Read(silence, 2));
                 for (int i = 0; i < 10; i++) Assert.IsNull(gate.Read(voice, 3));
-                for (int i = 0; i < 20; i++) Assert.IsNull(gate.Read(silence, 4));
+                for (int i = 1; i < quietFrames; i++) Assert.IsNull(gate.Read(silence, 4));
                 var phrase = gate.Read(silence, 4);
                 Assert.IsNotNull(phrase);
                 Assert.AreEqual(3, gate.EndTime);

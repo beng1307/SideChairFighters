@@ -10,10 +10,12 @@ namespace SCF
     public sealed class VoiceInput : MonoBehaviour
     {
         const string Default = "Windows-Standard", DeviceKey = "SCF.Microphone", PttKey = "SCF.PushToTalk";
-        readonly SpeechGate gate = new SpeechGate();
+        const string EnglishKey = "SCF.English";
+        SpeechGate gate = new SpeechGate();
         readonly short[] pcm = new short[SpeechGate.Samples];
         SpeechWorker worker;
-        string[] phrases;
+        string[] phrases, englishPhrases;
+        bool english;
         AudioClip clip;
         string current;
         bool ptt, held;
@@ -35,7 +37,7 @@ namespace SCF
                 if (!string.IsNullOrEmpty(message)) return message;
                 if (Devices.Length == 0) return "Kein Mikrofon. Windows-Zugriff prüfen.";
                 if (!Active) return "Stumm";
-                if (!worker.Ready) return "Lade deutsches Sprachmodell …";
+                if (!worker.Ready) return English ? "Lade englisches Sprachmodell …" : "Lade deutsches Sprachmodell …";
                 if (Level >= .98f) return "Übersteuert – etwas leiser sprechen";
                 if (ptt) return held ? "Sprechtaste aktiv" : "Leertaste zum Sprechen halten";
                 return "Mikrofon aktiv";
@@ -65,6 +67,24 @@ namespace SCF
             }
         }
 
+        public bool English
+        {
+            get => english;
+            set
+            {
+                if (english == value) return;
+                bool resume = Active;
+                StopCapture();
+                worker?.Dispose();
+                worker = null;
+                english = value;
+                gate = new SpeechGate(english);
+                PlayerPrefs.SetInt(EnglishKey, english ? 1 : 0);
+                message = null;
+                if (resume) StartCapture();
+            }
+        }
+
         void Awake()
         {
             Device = PlayerPrefs.GetString(DeviceKey, Default);
@@ -78,6 +98,9 @@ namespace SCF
             worker?.Dispose();
             worker = null;
             phrases = commands.Phrases.ToArray();
+            englishPhrases = commands.EnglishPhrases.ToArray();
+            english = englishPhrases.Length > 0 && PlayerPrefs.GetInt(EnglishKey) != 0;
+            gate = new SpeechGate(english);
         }
 
         public void Select(string device)
@@ -109,7 +132,9 @@ namespace SCF
         void StartCapture()
         {
             message = null;
-            if (Devices.Length == 0 || phrases == null)
+            bool useEnglish = English;
+            var vocabulary = useEnglish ? englishPhrases : phrases;
+            if (Devices.Length == 0 || vocabulary == null || vocabulary.Length == 0)
             {
                 message = Devices.Length == 0 ? "Kein Mikrofon. Windows-Zugriff prüfen." : "Sprachkatalog fehlt.";
                 return;
@@ -124,8 +149,7 @@ namespace SCF
                 frames = Mathf.RoundToInt(clip.frequency / 50f);
                 input = new float[frames * clip.channels];
                 string root = Application.streamingAssetsPath;
-                var vocabulary = phrases;
-                if (worker == null) worker = new SpeechWorker(() => new VoskRecognizer(root, vocabulary));
+                if (worker == null) worker = new SpeechWorker(() => new VoskRecognizer(root, vocabulary, useEnglish));
                 Flush();
             }
             catch (Exception) { DeviceError(); }

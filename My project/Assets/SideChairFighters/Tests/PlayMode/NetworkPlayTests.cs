@@ -219,6 +219,29 @@ namespace SCF.Tests
             Assert.That(host.Hits, Is.Zero);
         }
 
+        [Test]
+        public void GuestCircleMovesBothAxesAndReplicatesRotation()
+        {
+            Load();
+            StartFight();
+            host.OpenTraining();
+            guest.OpenTraining();
+            Assert.IsFalse(host.Training || guest.Training);
+            var begin=host.World.Center(1);
+            guest.Submit("move.circle");
+            Exchange();
+            Assert.AreEqual("move.circle",host.World.Fighter(1).ActionId);
+            Advance(100);
+            blue.Inbox.Enqueue(red.Pose);
+            Exchange();
+            var end=host.World.Center(1);
+            Assert.Greater(Mathf.Abs(begin.z-end.z),.55f);
+            Assert.Greater(Mathf.Abs(begin.x-end.x),.55f);
+            Assert.Less(Vector3.Distance(guest.World.Center(1),end),.08f);
+            Assert.Less(Quaternion.Angle(guest.World.Bones(1)[1].rotation,host.World.Bones(1)[1].rotation),5);
+            Assert.AreEqual(0,host.Hits);
+        }
+
         byte[] Command(ulong session, int round, int tick, string move) =>
             Protocol.Pack(Message.Move, session, round, w => { w.Write(42); w.Write(tick); w.Write(move); });
 

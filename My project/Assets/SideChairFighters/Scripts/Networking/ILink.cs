@@ -28,7 +28,7 @@ namespace SCF
     public static class DemoVersion
     {
         public const int Protocol = 3;
-        public const string Build = "SCF-261227-01";
+        public const string Build = "SCF-261227-02";
         public static string Content = "ring-1";
         public static uint AppId = 480;
     }

@@ -31,7 +31,7 @@ namespace SCF
         static Material Create(Color color)
         {
             var mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = color };
-            mat.SetFloat("_Smoothness",.27f);
+            mat.SetFloat("_Smoothness",.19f);
             return mat;
         }
     }

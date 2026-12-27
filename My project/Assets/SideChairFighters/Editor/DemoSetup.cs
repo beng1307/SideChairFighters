@@ -17,6 +17,18 @@ namespace SCF
         public const string CatalogPath=Base+"Data/Rules/FightCatalog.asset";
         const string LanguagePath=Base+"Data/Languages/de/Commands.txt";
 
+        const string EnglishPath=Base+"Data/Languages/en/Commands.txt";
+
+        [MenuItem("Side Chair Fighters/Play Ring")]
+        public static void PlayRing()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode ||
+                !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!File.Exists(ScenePath)) Run();
+            EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+            EditorApplication.EnterPlaymode();
+        }
+
         static void Folder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;
@@ -56,7 +68,8 @@ namespace SCF
                 EditorUtility.SetDirty(data);
             }
             var language=AssetDatabase.LoadAssetAtPath<TextAsset>(LanguagePath);
-            ValidateData(data,language);
+            var english=AssetDatabase.LoadAssetAtPath<TextAsset>(EnglishPath);
+            ValidateData(data,language,english);
             var active=SceneManager.GetActiveScene();
             var scene=SceneManager.GetSceneByPath(ScenePath);
             bool alreadyOpen=scene.isLoaded;
@@ -76,13 +89,14 @@ namespace SCF
                 if (!game) { game=new GameObject("Side Chair Fighters").AddComponent<DemoGame>(); changed=true; }
                 if (!game.catalog) { game.catalog=data; changed=true; }
                 if (!game.language) { game.language=language; changed=true; }
+                if (!game.englishLanguage) { game.englishLanguage=english; changed=true; }
                 if (!game.arena)
                 {
                     game.arena=game.GetComponentInChildren<Arena>(true) ?? RingBuilder.Create(game.transform);
                     changed=true;
                 }
                 if (!game.arena.view) throw new InvalidDataException("Ringkamera fehlt.");
-                ValidateData(game.catalog,game.language);
+                ValidateData(game.catalog,game.language,game.englishLanguage);
                 if (changed && !EditorSceneManager.SaveScene(scene,ScenePath))
                     throw new IOException("Ring konnte nicht gespeichert werden.");
             }
@@ -99,10 +113,11 @@ namespace SCF
             Debug.Log("SCF Setup OK · "+DemoVersion.Build);
         }
 
-        public static void ValidateData(FightCatalog data,TextAsset language)
+        public static void ValidateData(FightCatalog data,TextAsset language,TextAsset english)
         {
             data.Validate();
-            var commands=new GermanCommands(language);
+            if (!language || !english) throw new InvalidDataException("Sprachdatei fehlt.");
+            var commands=new GermanCommands(language,english);
             if (!new HashSet<string>(commands.MoveIds).SetEquals(data.MoveIds))
                 throw new InvalidDataException("Sprachdatei und Move-IDs stimmen nicht überein.");
             if (LayerMask.NameToLayer("SCF Fighter")!=8 || Physics.GetIgnoreLayerCollision(8,0) || Physics.GetIgnoreLayerCollision(8,8))

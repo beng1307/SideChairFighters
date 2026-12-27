@@ -3,7 +3,7 @@
 ## Soll – vom Nutzer editierbar
 
 - HUD-001 · Der Sprecher sieht seine erkannte Aktion sofort und erfährt den Grund einer Ablehnung. Der Gegner sieht keine ungeprüften Absichten. Beide sehen Seite, Countdown und bestätigte Ereignisse.
-- HUD-002 · Keine Werte oder Balken für Kampfeigenschaften. Ein lokaler Mikrofonpegel und der aktuelle Mikrofonstatus bleiben erreichbar. Die Ermüdung soll an der Figur auffallen.
+- HUD-002 · Im normalen Spiel keine Werte oder Balken für Kampfeigenschaften. Die Diagnose muss abschaltbar sein. Ein lokaler Mikrofonpegel und der aktuelle Mikrofonstatus bleiben erreichbar. Die Ermüdung soll an der Figur auffallen.
 - HUD-003 · Glocke, Luftschlag, Deckung, Treffer, Sturz und K. o. haben deutlich verschiedene Signale. Keine Ansagen aus dem Lautsprecher und kein Treffergeräusch vor Bestätigung des Hosts.
 
 ## Ist – aktueller Stand
@@ -16,9 +16,11 @@
 
 ## Technische Umsetzung
 
-[DemoGame.Command](../My%20project/Assets/SideChairFighters/Scripts/Core/DemoGame.cs) zeigt lokal den Namen des erkannten Moves an. Eine spätere Ablehnung wie „Außer Puste“ ersetzt die Meldung. [DemoMenu.Battle](../My%20project/Assets/SideChairFighters/Scripts/Presentation/DemoMenu.cs) zeichnet die Spielerkennungen, Rundensignale und den [Mikrofonpegel](Voice.md). Rot kennzeichnet Übersteuerung ab einem Pegel von 0,98. Die Darstellung verwendet eine zentrierte, auf 1280 × 720 bezogene Fläche. Der [Entwicklermodus](Testing.md) ergänzt Laufzeiten und Eingabehilfen.
+[DemoGame.Command](../My%20project/Assets/SideChairFighters/Scripts/Core/DemoGame.cs) zeigt lokal den Namen des erkannten Moves an. Eine spätere Ablehnung wie „Außer Puste“ ersetzt die Meldung. [DemoMenu.Battle](../My%20project/Assets/SideChairFighters/Scripts/Presentation/DemoMenu.cs) zeichnet die Spielerkennungen, Rundensignale und den [Mikrofonpegel](Voice.md). Rot kennzeichnet Übersteuerung ab einem Pegel von 0,98. Die Darstellung verwendet eine zentrierte, auf 1280 × 720 bezogene Fläche. Der [Entwicklermodus](Testing.md) ergänzt Laufzeiten und Eingabehilfen. Das Training schaltet ihn automatisch frei.
 
 Die [Kampfsimulation](Combat.md) meldet die bestätigten Ereignisse an [MatchSession](../My%20project/Assets/SideChairFighters/Scripts/Match/MatchSession.cs). Sie erreichen beide Darstellungen über `DemoGame.ScheduleEffect` und `Effect`. Der Gast wartet vor Ton und Meldung auf die sichtbare Kontaktpose, höchstens 250 ms. Die Ergebniswahl erscheint 1,55 s nach der Entscheidung oberhalb beider Körper. Eine trefferspezifische Randmarkierung erscheint kurz auf der getroffenen Seite. [RingSound](../My%20project/Assets/SideChairFighters/Scripts/Presentation/RingSound.cs) erzeugt beim Start acht einkanalige Clips mit 24 kHz. Der Luftschlag nutzt überwiegend gefiltertes Rauschen. Treffer und Sturz verwenden kurze abfallende Töne. Die Glocke folgt dem bestätigten Rundenstart. Griff und Lösen sind auch akustisch unterscheidbar. Sprache wird weder erzeugt noch übertragen.
+
+F1 schaltet Tastaturhilfe und Testfeld um. F2 zeigt Position, Abstand in der Bodenebene, Phase und letzte lokal erkannte Move-ID. Host und Training zeigen zusätzlich Sollgeschwindigkeit und gemessene Beckengeschwindigkeit in X/Z, Blickvektor, Aktion, Kraftfaktor, Ausdauer, Leben und Balance. Auf dem Gast stammt die Phase aus dem dargestellten Netzwerkbild. F3 projiziert auf der simulierenden Seite die realen Kugeln, Kapseln und Boxen mit [ColliderOverlay](../My%20project/Assets/SideChairFighters/Scripts/Presentation/ColliderOverlay.cs). Gelb kennzeichnet die von ActiveWeapon im Kontaktfenster akzeptierten Hände und Füße. Die Ansicht erzeugt keine eigenen Collider.
 
 ## Ändern und erweitern
 
