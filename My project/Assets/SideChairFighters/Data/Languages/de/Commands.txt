@@ -1,0 +1,9 @@
+# Eine Zeile je Move-ID, danach die vollständigen deutschen Zurufe.
+punch.quick|Schlag ihn|Schlag zu|Hau zu|Box ihn|Hau ihn|Gib ihm|Greif ihn an|Schlag ihm ins Gesicht
+punch.heavy|Gib ihm aufs Maul|Hau ihm eine rein|Hau ihm aufs Maul|Hau fest zu|Schlag hart zu|Gib ihm eine|Zieh durch|Haken
+kick.front|Kick ihn|Kick|Tritt ihn|Tritt zu|Gib ihm einen Kick|Tritt ihm in den Bauch
+grab.short|Greif ihn|Pack ihn|Schnapp ihn dir|Pack ihn dir|Halt ihn fest|Greif zu
+grab.release|Lass los|Loslassen|Lass ihn los|Befrei dich|Reiß dich los
+guard.high|Block|Block ab|Deckung|Schütz dich|Hände hoch|Deck dich
+step.in|Geh ran|Näher ran|Geh vor|Vorwärts|Geh zu ihm
+step.out|Zurück|Geh zurück|Abstand|Geh weg|Weich zurück

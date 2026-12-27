@@ -1,0 +1,3 @@
+# Preserve exact upstream Vosk archive bytes, even on Windows checkouts.
+"My project/Assets/StreamingAssets/SideChairFighters/Voice/**" -text
+"My project/Assets/StreamingAssets/SideChairFighters/Voice/**/*.meta" text eol=lf
