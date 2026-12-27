@@ -1,0 +1,26 @@
+SIDE CHAIR FIGHTERS     |     Privater Windows-Test für zwei Freunde
+
+1. Beide die gleiche ZIP mit „Alle extrahieren“ vollständig auspacken.
+   Steam mit zwei befreundeten Konten starten. Beide SideChairFighters.exe
+   öffnen, bevor ihr einladet. Steam kann „Spacewar“ anzeigen (Test-ID 480).
+2. Headsets aufsetzen. Unter „Mikrofon testen“ das Gerät wählen und
+   „Aktivieren“ drücken. „Schlag ihn“ ausprobieren. Die Aktion steht oben.
+   Freies Zurufen oder Leertaste zum Sprechen wählen, dann „Zurück“.
+3. Einer klickt „Freundesrunde erstellen“ und „Freund einladen“.
+   Der andere nimmt im Steam-Overlay an. Fehlt das Overlay, „Code kopieren“
+   und privat weitergeben. Der Gast nutzt „Mit Code beitreten“, „Einfügen“
+   und „Beitreten“. Dafür muss Steam ebenfalls laufen.
+4. Beide die Figur wählen, „Bereit“ klicken und den Countdown abwarten.
+
+   Gerade     Schlag ihn!              Haken       Gib ihm aufs Maul!
+   Tritt      Kick ihn!                Griff       Greif ihn!
+   Lösen      Reiß dich los!           Deckung     Block ab!
+   Vor        Geh ran!                 Zurück      Geh zurück!
+
+   Kurze Rufe mit Pausen. Zu weit weg? Erst rangehen. Esc öffnet die
+   Optionen für Mikrofon und Ausstieg. Die Online-Runde läuft dabei weiter.
+   Nach dem K. o. für die nächste Runde beide „Revanche“ anklicken.
+
+Kein Pegel? Unter Windows den Mikrofonzugriff für Desktop-Apps erlauben,
+Gerät prüfen und erneut aktivieren. Bei Echo Kopfhörer tragen. Im Spiel
+gibt es keinen Sprachchat. Eure Rufe bleiben auf eurem eigenen PC.

@@ -1,0 +1,8 @@
+Steamworks.NET 2025.165.0, Copyright (c) 2013-2022 Riley Labrecque.
+The MIT license for the managed wrapper accompanies this distribution.
+https://github.com/rlabrecque/Steamworks.NET/tree/2025.165.0/com.rlabrecque.steamworks.net
+
+Steamworks SDK 1.65 runtime library steam_api64.dll, Copyright Valve Corporation.
+Steam and Steamworks are trademarks of Valve Corporation.
+The managed wrapper's MIT license does not apply to Valve's binary.
+https://partner.steamgames.com/doc/sdk/api
