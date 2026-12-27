@@ -12,7 +12,12 @@ namespace SCF
         public Stage Phase { get; private set; }
         public FightWorld World { get; private set; }
         public bool Connected { get; private set; }
-        public int Side => Link.IsHost ? 0 : 1;
+        public bool Training { get; private set; }
+        public bool Authority => Training || Link.IsHost;
+        int localSide;
+        public int Side => Training ? localSide : Link.IsHost ? 0 : 1;
+        public SCF.Phase FighterPhase(int side) => Authority ? World.Fighter(side).Phase :
+            (SCF.Phase)(poses?.States[side] ?? 0);
         public int Round { get; private set; }
         public int Winner { get; private set; } = -1;
         public readonly int[] Profiles = { 0, 1 };
@@ -36,7 +41,7 @@ namespace SCF
         public int Snapshots { get; private set; }
         public int CueTick { get; private set; }
         public float DisplayedTick => Link.IsHost || poses==null ? Tick : poses.RenderTick;
-        float Clock => Link.IsHost ? Tick : remoteTick + (float)(Now-syncAt)*50;
+        float Clock => Authority ? Tick : remoteTick + (float)(Now-syncAt)*50;
         static double Now => Time.realtimeSinceStartupAsDouble;
         readonly FightCatalog catalog;
         CommandGate gate;
@@ -56,6 +61,12 @@ namespace SCF
         public void Update()
         {
             Link.Pump();
+            if (Training)
+            {
+                if (!Link.InRoom) return;
+                // Accepting a real Steam invitation exits the local practice ring.
+                ResetRoom();
+            }
             if (session != Link.Session || peer != Link.HasPeer || (Phase!=Stage.Home)!=Link.InRoom)
             {
                 bool lost = peer && Phase >= Stage.Loading;
@@ -94,11 +105,11 @@ namespace SCF
         public void Fixed()
         {
             Tick++;
-            if (!Link.IsHost || World == null || !peer) return;
+            if (!Authority || World == null || (!Training && !peer)) return;
             if (Phase == Stage.Countdown && Tick >= startTick) Go();
             if (Phase == Stage.Loading) { World.Tick(); return; }
             World.Tick();
-            if ((Tick & 1)==0) Send(Message.Pose, w=>poses.Write(w,World,Tick),false);
+            if (!Training && (Tick & 1)==0) Send(Message.Pose, w=>poses.Write(w,World,Tick),false);
             if (Phase == Stage.Fighting && World.Winner >= 0)
             {
                 Finish(World.Winner);
@@ -108,17 +119,18 @@ namespace SCF
         void Go()
         {
             Phase=Stage.Fighting;
-            Link.SetPhase("fight");
+            if (!Training) Link.SetPhase("fight");
             CueTick=startTick;
             Cue?.Invoke("bell",0);
         }
         void Finish(int winner)
         {
             Winner=winner; Phase=Stage.Result;
-            Link.SetPhase("result");
+            if (!Training) Link.SetPhase("result");
         }
         void ResetRoom()
         {
+            Training=false; localSide=0;
             peer=Link.HasPeer; session=Link.Session;
             contact=Now; helloAt=pingAt=0; Round=0;
             receivedHello=receivedAck=Connected=false;
@@ -140,12 +152,35 @@ namespace SCF
             for (int i=0;i<2;i++) Ready[i]=Votes[i]=false;
             Hits=Attempts=LastAccepted=Snapshots=serial=eventId=actionId=0;
         }
+        public void OpenTraining()
+        {
+            if (Phase!=Stage.Home || Link.InRoom || Link.Busy) return;
+            Training=true; localSide=0; Error=null;
+            Phase=Stage.Lobby;
+        }
+        public void SwapSide()
+        {
+            if (Training && Phase==Stage.Fighting) localSide=1-localSide;
+        }
+        public void CycleTrainingFighter(int side)
+        {
+            if (Training && Phase==Stage.Lobby && (uint)side<2)
+                Profiles[side]=(Profiles[side]+1)%catalog.Names.Length;
+        }
         void Load(int round)
         {
             ResetWorld(); Round=round; Phase=Stage.Loading; loadingSince=Now;
-            Link.SetPhase("loading");
+
             gate=new CommandGate(catalog.MoveIds);
-            World=new FightWorld(catalog, Link.IsHost, Profiles[0], Profiles[1]);
+            World=new FightWorld(catalog, Authority, Profiles[0], Profiles[1]);
+            if (Training)
+            {
+                World.Cue+=BroadcastCue;
+                startTick=Tick+100;
+                Phase=Stage.Countdown;
+                return;
+            }
+            Link.SetPhase("loading");
             poses=new PoseBuffer(World);
             if (Link.IsHost)
             {
@@ -162,6 +197,7 @@ namespace SCF
         }
         public void ToggleReady()
         {
+            if (Training && Phase==Stage.Lobby) { Load(Round+1); return; }
             if (Phase!=Stage.Lobby || !Connected) return;
             if (Link.IsHost) SetReady(0,!Ready[0]);
             else Send(Message.Ready, w=>{ w.Write((byte)Profiles[1]); w.Write(!Ready[1]); });
@@ -181,7 +217,8 @@ namespace SCF
         public void Rematch()
         {
             if (Phase!=Stage.Result) return;
-            if (Link.IsHost) Vote(0);
+            if (Training) Load(Round+1);
+            else if (Link.IsHost) Vote(0);
             else Send(Message.Rematch);
         }
         void Vote(int side)
@@ -193,12 +230,12 @@ namespace SCF
         {
             if (Phase!=Stage.Result) return;
             Send(Message.Lobby);
-            if (Link.IsHost) Return();
+            if (Authority) Return();
         }
         void Return()
         {
             ResetWorld();
-            Phase=Stage.Lobby; Link.SetPhase("lobby");
+            Phase=Stage.Lobby; if (!Training) Link.SetPhase("lobby");
             if (Link.IsHost) Seats();
         }
 
@@ -207,7 +244,7 @@ namespace SCF
             if (Phase!=Stage.Fighting || id == null) return;
             int input = Mathf.RoundToInt(Clock);
             sentAt=Now; serial++; watching=false;
-            if (Link.IsHost) TryAction(0,serial,input,id);
+            if (Authority) TryAction(Side,serial,input,id);
             else Send(Message.Move,w=>{ w.Write(serial); w.Write(input); w.Write(id); });
         }
         void TryAction(int side,int seq,int input,string id)
@@ -216,7 +253,7 @@ namespace SCF
             if (reason==null) reason=World.TryMove(side,id);
             int action=reason==null ? ++actionId : 0;
             if (action>0) Attempts++;
-            if (side==0) Reply(seq,action,reason,Tick);
+            if (side==0 || Training) Reply(seq,action,reason,Tick);
             else Send(Message.Reply,w=>{w.Write(seq);w.Write(action);w.Write(reason??"");w.Write(Tick);});
         }
         void Reply(int seq,int action,string reason,int acceptedAt)
@@ -233,7 +270,7 @@ namespace SCF
             Cue?.Invoke(kind,side);
             Send(Message.Cue,w=>{w.Write(++eventId);w.Write(kind);w.Write((byte)side);w.Write(Tick);});
         }
-        public void Leave() { Link.Leave(); ResetRoom(); Error=null; }
+        public void Leave() { if (!Training) Link.Leave(); ResetRoom(); Error=null; }
         public void Dispose()
         {
             Link.Packet-=Receive;

@@ -45,7 +45,7 @@ namespace SCF
         readonly Find find;
         public int MissingWords { get; private set; }
 
-        public VoskRecognizer(string streamingAssetsPath, IEnumerable<string> phrases)
+        public VoskRecognizer(string streamingAssetsPath, IEnumerable<string> phrases, bool english = false)
         {
             VoiceFiles.Validate(streamingAssetsPath);
             var root = VoiceFiles.Root(streamingAssetsPath);
@@ -61,10 +61,11 @@ namespace SCF
                 final = Bind<Final>("vosk_recognizer_final_result");
                 reset = Bind<Visit>("vosk_recognizer_reset");
                 find = Bind<Find>("vosk_model_find_word");
-                model = Bind<LoadModel>("vosk_model_new")(EncodePath(Path.Combine(root, VoiceFiles.Model)));
+                var name = english ? VoiceFiles.EnglishModel : VoiceFiles.Model;
+                model = Bind<LoadModel>("vosk_model_new")(EncodePath(Path.Combine(root, name)));
                 if (model == IntPtr.Zero) throw new InvalidDataException("Sprachmodell nicht lesbar. Kürzeren Pfad ohne Sonderzeichen versuchen.");
-                decoder = Bind<CreateDecoder>("vosk_recognizer_new_grm")(model, 16000, Encode(Grammar(phrases)));
-                if (decoder == IntPtr.Zero) throw new InvalidDataException("Deutscher Wortschatz konnte nicht geladen werden.");
+                decoder = Bind<CreateDecoder>("vosk_recognizer_new_grm")(model, 16000, Encode(Grammar(phrases, english)));
+                if (decoder == IntPtr.Zero) throw new InvalidDataException("Wortschatz konnte nicht geladen werden.");
             }
             catch
             {
@@ -88,7 +89,7 @@ namespace SCF
 
         public bool HasWord(string word) { return find(model, Encode(word)) >= 0; }
 
-        string Grammar(IEnumerable<string> phrases)
+        string Grammar(IEnumerable<string> phrases, bool english)
         {
             var known = new List<string>();
             var missing = new HashSet<string>();
@@ -105,17 +106,30 @@ namespace SCF
                 if (valid) known.Add(phrase);
             }
             MissingWords = missing.Count;
-            if (known.Count == 0) throw new InvalidDataException("Keine bekannten deutschen Zurufe.");
+            if (known.Count == 0) throw new InvalidDataException("Keine bekannten Zurufe.");
             // Allow non-commands so noise and conversations need not become moves.
             known.Add("[unk]");
-            known.Add("nicht nein nie nichts kein keine oder und aber ohne stopp");
-            known.Add("nicht schlagen");
-            known.Add("lass das");
-            known.Add("bitte jetzt mal komm hey doch");
-            known.Add("auf das");
+            if (english)
+            {
+                known.Add("no not never nothing or and but without");
+                known.Add("do not");
+                known.Add("don't");
+                known.Add("please now hey");
+            }
+            else
+            {
+                known.Add("nicht nein nie nichts kein keine oder und aber ohne");
+                known.Add("nicht schlagen");
+                known.Add("lass das");
+                known.Add("bitte jetzt mal komm hey doch");
+                known.Add("auf das");
+            }
             // Common standalone words heard on a parallel call are distractors.
             // A restricted grammar without them decoded “Danke” as a kick.
-            foreach (var word in new[] { "ja", "nein", "was", "hallo", "danke", "okay", "warte", "gut", "tschüss" })
+            var distractors = english
+                ? new[] { "yes", "no", "what", "hello", "thanks", "okay", "wait", "good", "bye" }
+                : new[] { "ja", "nein", "was", "hallo", "danke", "okay", "warte", "gut", "tschüss" };
+            foreach (var word in distractors)
                 if (HasWord(word)) known.Add(word);
             return "[\"" + string.Join("\",\"", known) + "\"]";
         }

@@ -1,0 +1,18 @@
+# One line per move. Each alias is a complete English utterance.
+punch.quick|Punch him|Hit him|Quick punch
+punch.heavy|Heavy punch|Hit him hard|Throw a hook
+kick.front|Kick him|Kick|Front kick
+grab.short|Grab him|Hold him
+grab.release|Let go|Release him|Break free
+guard.high|Block|Block it|Hands up
+step.in|Move forward|Go forward|Move closer|Walk towards him
+step.out|Move back|Go back|Back away|Keep your distance
+step.left|Move left|Go left|Step left
+step.right|Move right|Go right|Step right
+step.in_left|Move forward left|Go forward left
+step.in_right|Move forward right|Go forward right
+step.out_left|Move back left|Go back left
+step.out_right|Move back right|Go back right
+move.circle|Circle him|Go around him
+move.face|Face him|Turn to face him
+move.stop|Stop|Stand still|Stop moving

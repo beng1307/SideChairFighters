@@ -11,46 +11,63 @@ namespace SCF
         readonly HashSet<string> excluded = new HashSet<string>
         {
             "nicht", "nein", "nich", "nie", "nichts", "kein", "keine", "keinen", "keines", "keinem", "keiner",
-            "ohne", "oder", "und", "aber", "stopp", "stop", "unk"
+            "ohne", "oder", "und", "aber", "unk",
+            "no", "not", "never", "nothing", "dont", "without", "or", "and", "but"
         };
         readonly HashSet<string> fillers = new HashSet<string>
         {
-            "bitte", "jetzt", "mal", "komm", "äh", "ähm", "hey", "doch"
+            "bitte", "jetzt", "mal", "komm", "äh", "ähm", "hey", "doch", "please", "now"
         };
 
         readonly List<string> phrases = new List<string>();
+        readonly List<string> englishPhrases = new List<string>();
         readonly Dictionary<string, string> commands = new Dictionary<string, string>();
-        readonly HashSet<string> moves = new HashSet<string>();
+        readonly HashSet<string> moves;
 
         public IEnumerable<string> MoveIds => moves;
         public IEnumerable<string> Phrases => phrases;
+        public IEnumerable<string> EnglishPhrases => englishPhrases;
 
 #if UNITY_5_3_OR_NEWER
         public GermanCommands(UnityEngine.TextAsset data) : this(data != null ? data.text : string.Empty) { }
+        public GermanCommands(UnityEngine.TextAsset data, UnityEngine.TextAsset english)
+            : this(data != null ? data.text : string.Empty, english != null ? english.text : null) { }
 #endif
 
-        public GermanCommands(string definitions)
+        public GermanCommands(string definitions, string english = null)
         {
+            moves = Load(definitions, phrases);
+            if (english != null && !moves.SetEquals(Load(english, englishPhrases)))
+                throw new InvalidDataException("Sprachkataloge müssen dieselben Move-IDs enthalten.");
+        }
+
+        HashSet<string> Load(string definitions, List<string> vocabulary)
+        {
+            var ids = new HashSet<string>();
+            var aliases = new HashSet<string>();
             foreach (var raw in definitions.Split('\n'))
             {
                 var line = raw.Trim().TrimStart('\ufeff');
                 if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal)) continue;
                 var cells = line.Split('|');
                 var id = cells[0].Trim();
-                if (cells.Length < 2 || id.Length > 32 || !Regex.IsMatch(id, @"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$") || !moves.Add(id))
+                if (cells.Length < 2 || id.Length > 32 || !Regex.IsMatch(id, @"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$") || !ids.Add(id))
                     throw new InvalidDataException("Ungültige oder doppelte Move-ID im Sprachkatalog: " + id);
 
                 for (int i = 1; i < cells.Length; i++)
                 {
                     var phrase = Normalize(cells[i]);
                     var alias = phrase?.Replace("ß", "ss");
-                    if (string.IsNullOrEmpty(alias) || commands.ContainsKey(alias))
+                    // "Kick" and "Block" are valid in both vocabularies, always for the same action.
+                    if (string.IsNullOrEmpty(alias) || !aliases.Add(alias) ||
+                        (commands.TryGetValue(alias, out var existing) && existing != id))
                         throw new InvalidDataException("Ungültiger oder mehrdeutiger Alias bei " + id + ": " + cells[i]);
-                    commands.Add(alias, id);
-                    phrases.Add(phrase); // Vosk distinguishes “reiß” and “reiss”.
+                    commands[alias] = id;
+                    vocabulary.Add(phrase); // Vosk distinguishes “reiß” and “reiss”.
                 }
             }
-            if (moves.Count == 0) throw new InvalidDataException("Deutscher Sprachkatalog fehlt oder ist leer.");
+            if (ids.Count == 0) throw new InvalidDataException("Sprachkatalog fehlt oder ist leer.");
+            return ids;
         }
 
         public string Parse(string text)

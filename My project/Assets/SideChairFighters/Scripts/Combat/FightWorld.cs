@@ -65,16 +65,20 @@ namespace SCF
             {
                 ResolveContacts();
                 MaintainGrip(dt);
+                Vector3 oldA = fighters[0].Target, oldB = fighters[1].Target;
+                Vector3 delta = Center(1) - Center(0);
+                if (fighters[0].Advance(dt,delta,oldB-oldA)) Cue?.Invoke("miss",0);
+                if (fighters[1].Advance(dt,-delta,oldA-oldB)) Cue?.Invoke("miss",1);
+                FighterState.Separate(fighters[0],fighters[1],oldA,oldB,dt);
                 for (int i=0;i<2;i++)
                 {
                     var f = fighters[i];
-                    if (f.Advance(dt,fighters[1].x-fighters[0].x)) Cue?.Invoke("miss",i);
                     if (f.Health<=0 || f.LostBalance ||
                         (f.Phase!=Phase.Down && f.Phase!=Phase.Rising && rigs[i].bodies[0].position.y<.46f))
                     {
                         EndGrip();
                         f.Fall();
-                        rigs[i].bodies[1].AddForce(Vector3.left*rigs[i].sign*26,ForceMode.Impulse);
+                        rigs[i].bodies[1].AddForce(-f.Heading*26,ForceMode.Impulse);
                         Cue?.Invoke(f.Health<=0 ? "ko" : "fall",i);
                     }
                 }
@@ -91,9 +95,10 @@ namespace SCF
             {
                 for (int i=0;i<2;i++)
                 {
-                    fighters[i].MoveBy(-.19f);
+                    Vector3 away = -fighters[i].Heading;
+                    fighters[i].MoveBy(away*.19f);
                     fighters[i].Recover();
-                    rigs[i].bodies[1].AddForce(Vector3.left*rigs[i].sign*24,ForceMode.Impulse);
+                    rigs[i].bodies[1].AddForce(away*24,ForceMode.Impulse);
                 }
                 Cue?.Invoke("release",0);
             }
@@ -121,13 +126,15 @@ namespace SCF
             var attacker = fighters[i];
             var victim = fighters[1-i];
             var move = attacker.move;
+            Vector3 source = Vector3.ProjectOnPlane(Center(i)-Center(1-i),Vector3.up);
+            Vector3 facing = Vector3.ProjectOnPlane(Bones(1-i)[1].right,Vector3.up);
             bool block = victim.Guard && move.technique == Technique.Punch &&
-                rigs[i].sign*(Center(1-i).x-Center(i).x)>0;
+                Vector3.Dot(source.normalized,facing.normalized) >= Mathf.Cos(rules.guardHalfAngle*Mathf.Deg2Rad);
             float strength = attacker.Power*(block ? 1-rules.blockReduction : 1);
             float impulse = strength*move.impulse;
             attacker.scored = true;
-            victim.Damage(strength*move.damage,impulse);
-            var force = new Vector3(rigs[i].sign,.17f,0)*impulse;
+            victim.Damage(strength*move.damage,impulse,attacker.Heading);
+            var force = (attacker.Heading+Vector3.up*.17f)*impulse;
             rigs[1-i].bodies[contact.other.bone].AddForceAtPosition(force*.64f,contact.point,ForceMode.Impulse);
             rigs[1-i].bodies[1].AddForce(force*.36f,ForceMode.Impulse);
             Cue?.Invoke(block ? victim.move.impactCue : move.impactCue,1-i);

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace SCF
 {
-    public enum Technique { Punch, Kick, Grab, Release, Guard, Step }
+    public enum Technique { Punch, Kick, Grab, Release, Guard, Step, Circle, Face, Stop }
     public enum Limb { RightHand, LeftHand, BothHands, RightFoot, LeftFoot, Feet, None }
     [Flags] public enum StartState { Standing = 1, Holding = 2, Held = 4 }
 
@@ -14,7 +14,7 @@ namespace SCF
         public Technique technique;
         public StartState allowed;
         public Limb limb;
-        [Tooltip("Local target in metres. X faces the opponent. Y is height above the floor. Z is distance from centre.")]
+        [Tooltip("Metres in stance space. X forward, Y up. For steps +Z is left. For attacks Z is mirrored per limb. Circle uses Z as signed arc length.")]
         public Vector3 target;
         public float windup, active, recovery, cost, damage, impulse, approach;
         public bool interruptible = true;
@@ -41,10 +41,12 @@ namespace SCF
             if (technique == Technique.Grab) impactCue = "grab";
             if (technique == Technique.Release) impactCue = "release";
             if (technique == Technique.Guard) impactCue = "block";
-            if (technique == Technique.Step) impactCue = "";
+            if (Movement) impactCue = "";
         }
 
         public bool Offense => technique == Technique.Punch || technique == Technique.Kick || technique == Technique.Grab;
+        public bool Movement => technique == Technique.Step || technique == Technique.Circle ||
+            technique == Technique.Face || technique == Technique.Stop;
 
         internal bool Valid()
         {
@@ -55,7 +57,9 @@ namespace SCF
                 Technique.Grab => limb == Limb.BothHands && impactCue == "grab",
                 Technique.Guard => limb == Limb.BothHands && impactCue == "block",
                 Technique.Release => limb == Limb.None && cost == 0 && impactCue == "release",
-                Technique.Step => limb == Limb.Feet,
+                Technique.Step => limb == Limb.Feet && target.y == 0 && target.sqrMagnitude > 0 && target.sqrMagnitude <= 1,
+                Technique.Circle => limb == Limb.Feet && target.y == 0 && target.x == 0 && target.z != 0,
+                Technique.Face or Technique.Stop => limb == Limb.Feet && target == Vector3.zero && cost == 0,
                 _ => false
             };
             return correct && allowed == (technique == Technique.Release ?
@@ -64,7 +68,7 @@ namespace SCF
                 damage >= 0 && damage <= 200 && impulse >= 0 && impulse <= 60 && cost >= 0 && cost <= 150 &&
                 approach >= 0 && approach <= .35f && hookArc >= 0 && hookArc <= .6f &&
                 target.sqrMagnitude <= 9 && (!Offense || Reach > .1f && Reach <= 1.25f) &&
-                (technique != Technique.Step || Mathf.Abs(Reach) <= 1);
+                (!Movement || (damage == 0 && impulse == 0 && approach == 0 && string.IsNullOrEmpty(impactCue)));
         }
     }
 }

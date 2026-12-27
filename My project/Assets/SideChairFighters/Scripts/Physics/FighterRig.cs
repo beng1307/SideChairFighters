@@ -7,8 +7,8 @@ namespace SCF
     public sealed class FighterRig
     {
         static readonly int[] Parent = { -1,0,1,1,3,4,1,6,7,0,9,10,0,12,13 };
-        static readonly float[] Mass = { 9,11,5,3,2,2,3,2,2,5,3,2,5,3,2 };
-        static readonly float[] Limit = { 0,40,45,128,150,95,128,150,95,112,96,125,112,96,125 };
+        static readonly float[] Mass = { 11,12,5,3,2,2,3,2,2,5,3,2,5,3,2 };
+        static readonly float[] Limit = { 0,32,39,128,150,85,128,150,85,112,96,112,112,96,112 };
         readonly Stance target = new Stance();
         readonly Quaternion[] rest = new Quaternion[15];
         readonly ConfigurableJoint[] joints = new ConfigurableJoint[15];
@@ -16,12 +16,12 @@ namespace SCF
         readonly Vector3[] previous = new Vector3[15];
         readonly Collider[] colliders = new Collider[15];
         readonly PoseProfile pose;
+        readonly BodyShape shape;
         readonly PhysicsMaterial sole;
         readonly GameObject root;
         readonly FighterState state;
         internal readonly Transform[] bones = new Transform[15];
         internal readonly Rigidbody[] bodies = new Rigidbody[15];
-        internal readonly int sign;
         internal Contact? contact;
 
         internal struct Contact
@@ -46,11 +46,12 @@ namespace SCF
         {
             state = fighter;
             pose = data.pose;
-            sign = side == 0 ? 1 : -1;
+            shape = new BodyShape(profile);
             var model = data.models[2*profile + side];
             root = model ? Object.Instantiate(model) : CreateModel(profile,side);
-            target.Solve(pose,state.x,sign,0,false,0,null,0,0,0);
-            if (host) sole = new PhysicsMaterial("Ring grip") { staticFriction=.83f, dynamicFriction=.62f, bounciness=0 };
+            target.Solve(pose,shape,state.Target,state.Heading,0,false,0,null,0,0,0,Vector3.zero);
+            if (host) sole = new PhysicsMaterial("Ring grip") {
+                staticFriction=pose.soleGrip, dynamicFriction=.75f*pose.soleGrip, bounciness=0 };
             for (int n=0;n<15;n++)
             {
                 bones[n] = root.transform.Find(((Bone)n).ToString());
@@ -75,26 +76,29 @@ namespace SCF
             {
                 var shoe = go.AddComponent<BoxCollider>();
                 shoe.center = new Vector3(.075f,0,0);
-                shoe.size = new Vector3(.43f,.20f,.217f);
+                shoe.size = new Vector3(.43f,.20f,shape.slim ? .217f : .284f);
                 shoe.sharedMaterial = sole;
                 colliders[n] = shoe;
             }
             else if (n==2 || n==5 || n==8)
             {
                 var sphere = go.AddComponent<SphereCollider>();
-                sphere.radius = n==2 ? .349f : .207f;
+                sphere.radius = n==2 ? (shape.slim ? .318f : .40f) : (shape.slim ? .188f : .207f);
                 colliders[n] = sphere;
             }
             else
             {
                 var capsule = go.AddComponent<CapsuleCollider>();
-                capsule.radius = n==0 ? .233f : n==1 ? .29f : n<9 ? .107f : .114f;
-                capsule.height = n==0 ? .52f : n==1 ? .74f : .46f;
+                capsule.radius = n==0 ? (shape.slim ? .25f : .35f) : n==1 ? (shape.slim ? .295f : .44f) :
+                    n<9 ? shape.armRadius : shape.legRadius;
+                capsule.height = n==0 ? .70f : n==1 ? .90f : n<9 ? .45f : shape.leg;
                 colliders[n] = capsule;
             }
             var body = bodies[n] = go.AddComponent<Rigidbody>();
             body.mass = Mass[n];
-            body.angularDamping = 2.4f;
+            if (shape.slim) body.mass *= .88f;
+            if (n==0) body.centerOfMass = Vector3.down*.045f;
+            body.angularDamping = 2.7f;
             body.maxAngularVelocity = 26;
             body.maxLinearVelocity = 12;
             body.maxDepenetrationVelocity = 3;
@@ -147,15 +151,13 @@ namespace SCF
             // Continuous collision detection may have bounced the fist back by the callback.
             // Account for its actual pre-step velocity as well as forward travel in this step.
             if (state.move.technique != Technique.Grab && approachSpeed[n] < .25f &&
-                sign*(bodies[n].position.x-previous[n].x) < .003f) return;
+                Vector3.Dot(state.Heading,bodies[n].position-previous[n]) < .003f) return;
             contact = new Contact { hand=n, other=other, point=hit };
         }
 
         internal void Preview(float time)
         {
-            target.Solve(pose,state.x,sign,time,false,.25f,null,0,0,0);
-            float glance = (16 + 9 * Mathf.Sin(time*1.6f))*sign;
-            target.rotation[2] *= Quaternion.Euler(0,glance,0);
+            target.Solve(pose,shape,state.Target,state.Heading,time,false,.25f,null,0,0,0,Vector3.zero);
             for (int n=0;n<15;n++) bones[n].SetPositionAndRotation(target.point[n],target.rotation[n]);
         }
 
@@ -163,7 +165,7 @@ namespace SCF
         {
             var m = state.move;
             float p = state.Prepare, e = state.Extension;
-            target.Solve(pose,state.x,sign,time,state.Tired,state.Hurt,m,p,e,state.Step);
+            target.Solve(pose,shape,state.Target,state.Heading,time,state.Tired,state.Hurt,m,p,e,state.Step,state.DesiredVelocity);
             float strength = state.Strength;
             var motor = new JointDrive
             {
@@ -174,7 +176,7 @@ namespace SCF
             {
                 Rigidbody body = bodies[n];
                 previous[n] = body.position;
-                approachSpeed[n] = sign*body.linearVelocity.x;
+                approachSpeed[n] = Vector3.Dot(state.Heading,body.linearVelocity);
                 if (n!=0)
                 {
                     var joint = joints[n];

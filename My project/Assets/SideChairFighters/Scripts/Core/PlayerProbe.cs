@@ -31,7 +31,7 @@ namespace SCF
                 Debug.Log($"SCF TRACE stage={match.Phase} round={match.Round} connected={match.Connected} tries={match.Attempts} hits={match.Hits} poses={match.Snapshots} sent={match.BytesSent}");
             }
             if (time>75) { End(false); return; }
-            if (time>2 && match.Phase==Stage.Lobby && match.Connected && !match.Ready[match.Side] && time>next)
+            if (time>3.7f && match.Phase==Stage.Lobby && match.Connected && !match.Ready[match.Side] && time>next)
             {
                 next=time+.5f;
                 Photo("Lobby");
@@ -39,16 +39,22 @@ namespace SCF
             }
             if (match.Phase==Stage.Fighting && match.Round==1)
             {
-                if (started==0) started=time;
+                if (started==0) { started=time; Photo("Start"); }
                 if (match.Hits>0 && firstHit==0) { firstHit=time-started; Photo("Fight"); }
                 if (match.Side==1)
                 {
                     age+=match.PoseAge; samples++;
                     if (time>next)
                     {
-                        var id=step==0 ? "punch.quick" : step%2==1 ? "step.in" : "punch.heavy";
+                        var id=step switch
+                        {
+                            0=>"punch.quick", 1=>"move.circle", 2=>"step.right",
+                            _=>step%2==1 ? "step.in" : "punch.heavy"
+                        };
+                        if (step==2) Photo("Circle");
+                        if (step==3) Photo("Side");
                         game.Match.Submit(id);
-                        next=time+(step%2==0?1.32f:.61f);
+                        next=time+(step==1 ? 1.85f : step%2==0 ? 1.32f : .61f);
                         ++step;
                     }
                 }

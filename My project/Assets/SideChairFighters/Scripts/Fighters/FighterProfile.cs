@@ -53,12 +53,20 @@ namespace SCF
         public float maxHold = 1.2f, holdDrain = 13, holdForce = 145, maxStretch = .45f;
         public float knockdownThreshold = 24, downTime = .88f, standTime = 1.15f;
         public float startingGap = 1.36f;
+        [Header("Locomotion (m, s, degrees)")]
+        public float minimumGap = 1.17f, stanceLimit = 3.49f;
+        public float turnRate = 180, faceRate = 390, guardHalfAngle = 65;
+        public float accelerationTime = .08f, brakingTime = .10f, gaitLength = .56f;
 
         internal bool Valid() => regenerationDelay >= 0 && regenerationDelay <= 5 && fatigueThreshold > 0 &&
             fatigueThreshold < 1 && tiredPower > 0 && tiredPower <= 1 && tiredSpeed > 0 && tiredSpeed <= 1 &&
             blockReduction >= 0 && blockReduction <= 1 && maxHold > 0 && maxHold <= 4 && holdDrain > 0 && holdDrain <= 100 &&
             holdForce > 0 && holdForce <= 500 && maxStretch > 0 && maxStretch <= 1 && knockdownThreshold > 0 &&
             knockdownThreshold <= 500 && downTime >= .2f && downTime <= 5 && standTime >= .5f && standTime <= 5 &&
-            startingGap >= 1.24f && startingGap <= 5;
+            startingGap >= 1.24f && startingGap <= 5 && minimumGap >= 1 && minimumGap <= startingGap &&
+            stanceLimit >= 3 && stanceLimit <= 3.6f && turnRate >= 30 && turnRate <= 540 &&
+            faceRate >= turnRate && faceRate <= 720 && guardHalfAngle >= 15 && guardHalfAngle <= 90 &&
+            accelerationTime >= .02f && accelerationTime <= .3f && brakingTime >= .02f && brakingTime <= .3f &&
+            gaitLength >= .3f && gaitLength <= 1;
     }
 }

@@ -1,91 +1,173 @@
 using UnityEngine;
+using static SCF.FighterMesh;
 
 namespace SCF
 {
-    // Geometry is local to named points. Swapping the mesh cannot change a hurtbox.
-    static class FighterModel
+    // All art is below the fifteen pose points or bound to them. No collider is generated here.
+    sealed class FighterModel
     {
-        static readonly Color Ink = new Color(.035f,.04f,.09f);
-        static readonly Color Ivory = new Color(1,.93f,.79f);
-        static readonly Color Gold = new Color(1,.65f,.06f);
+        static readonly Color Ink = new Color32(47,32,34,255);
+        static readonly Color Ivory = new Color32(255,235,212,255);
+        static readonly Color Cotton = new Color32(244,215,192,255);
+        readonly Color team;
+        readonly FighterSilhouette shape;
+        readonly BodyShape rig;
+        readonly int profile;
+        readonly Transform[] bones = new Transform[15];
 
-        static void Shape(Transform bone, string name, Color c, Vector3 at, Vector3 size,
-            float angle = 0, bool box = false)
+        FighterModel(int profile, int side)
         {
-            GameObject piece = GameObject.CreatePrimitive(box ? PrimitiveType.Cube : PrimitiveType.Sphere);
-            piece.name = name;
-            var collider = piece.GetComponent<Collider>();
-            collider.enabled = false;
-            if (Application.isPlaying) Object.Destroy(collider);
-            else Object.DestroyImmediate(collider);
-            piece.transform.SetParent(bone,false);
-            piece.transform.localPosition = at;
-            piece.transform.localRotation = Quaternion.Euler(0,0,angle);
-            piece.transform.localScale = size;
-            piece.GetComponent<Renderer>().sharedMaterial = DemoArt.Material(c);
+            this.profile = profile;
+            shape = new FighterSilhouette(profile);
+            rig = new BodyShape(profile);
+            team = side == 0 ? new Color32(215,39,59,255) : new Color32(45,103,230,255);
         }
 
-        public static GameObject Build(int profile, int side)
+        public static GameObject Build(int profile, int side) => new FighterModel(profile,side).Create(side);
+
+        GameObject Create(int side)
         {
-            var root = new GameObject(new[] {"Bruno","Flo","Toni"}[profile] + (side == 0 ? " Red" : " Blue"));
-            var p = new Transform[15];
+            var root = new GameObject(shape.name + (side == 0 ? " Red" : " Blue"));
             var stance = new Stance();
-            stance.Solve(new PoseProfile(),0,1,0,false,0,null,0,0,0);
-            for (int n=0;n<15;n++)
+            stance.Solve(new PoseProfile(),0,1,0,false,0,null,0,0,0,profile);
+            for (int n=0;n<bones.Length;n++)
             {
-                p[n] = new GameObject(((Bone)n).ToString()).transform;
-                p[n].SetParent(root.transform,false);
-                p[n].SetPositionAndRotation(stance.point[n],stance.rotation[n]);
+                bones[n] = new GameObject(((Bone)n).ToString()).transform;
+                bones[n].SetParent(root.transform,false);
+                bones[n].SetPositionAndRotation(stance.point[n],stance.rotation[n]);
             }
-            var team = side == 0 ? new Color(.94f,.065f,.12f) : new Color(.06f,.34f,1);
-            var leather = team * .66f;
-            leather.a = 1;
-            var skin = new[] {new Color(.92f,.51f,.27f),new Color(.53f,.25f,.14f),new Color(1,.69f,.46f)}[profile];
-            var hair = new[] {new Color(.18f,.08f,.055f), Ink, new Color(.88f,.28f,.05f)}[profile];
-            float width = new[]{1.12f,.88f,1}[profile];
-            Shape(p[0],"Shorts",leather,Vector3.zero,new Vector3(.56f,.44f,.67f));
-            Shape(p[0],"Waistband",Ivory,new Vector3(0,.116f,0),new Vector3(.553f,.18f,.686f));
-            Shape(p[0],"Buckle",Gold,new Vector3(0,.12f,-.346f),new Vector3(.115f,.096f,.032f),0,true);
-            Shape(p[1],"Vest",team,Vector3.zero,new Vector3(.62f,.835f,.79f)*width);
-            Shape(p[1],"Collar",leather,new Vector3(0,.22f,0),new Vector3(.53f,.29f,.725f)*width);
-            Shape(p[2],"Face",skin,Vector3.zero,new Vector3(.756f,.745f,.76f));
-            Shape(p[2],"Nose",skin,new Vector3(.365f,-.06f,0),new Vector3(.185f,.16f,.19f));
-            Shape(p[2],"Grin",Ink,new Vector3(.296f,-.177f,0),new Vector3(.10f,.076f,.292f),14);
-            Shape(p[2],"Teeth",Ivory,new Vector3(.305f,-.163f,0),new Vector3(.102f,.035f,.242f),14);
-            Shape(p[2],"Hair",hair,new Vector3(-.071f,.19f,0),new Vector3(.724f,.451f,.762f),13);
-            if (profile == 0)
-                Shape(p[2],"Pompadour",hair,new Vector3(.146f,.32f,0),new Vector3(.49f,.273f,.63f),12);
-            if (profile == 1)
+            var body = root.AddComponent<SkinnedMeshRenderer>();
+            body.sharedMesh = Shared(shape.name+"-Body",() => shape.Body(bones));
+            body.sharedMaterial = DemoArt.Material(shape.skin);
+            body.bones = new[] { bones[0],bones[1],bones[2] };
+            body.rootBone = bones[0];
+            body.updateWhenOffscreen = true;
+            Face();
+            Clothing();
+            for (int i=0;i<2;i++)
             {
-                Shape(p[2],"High puff",hair,new Vector3(-.25f,.366f,0),Vector3.one*.42f);
-                Shape(p[2],"Headband",Gold,new Vector3(0,.165f,0),new Vector3(.835f,.18f,.844f));
-            }
-            if (profile == 2)
-                for(int j=0;j<4;j++) Shape(p[2],"Curls",hair,new Vector3(.21f-j*.154f,.342f,0),new Vector3(.26f,.36f,.25f),24);
-            for(int i=0;i<2;i++)
-            {
-                int z = i*2 - 1;
-                Shape(p[2],"Ear",skin,new Vector3(-.075f,-.045f,.35f*z),new Vector3(.154f,.21f,.09f));
-                Shape(p[2],"Eye white",Color.white,new Vector3(.307f,.017f,z*.176f),new Vector3(.13f,.181f,.172f));
-                Shape(p[2],"Pupil",Ink,new Vector3(.361f,.016f,z*.193f),new Vector3(.072f,.104f,.072f));
-                Shape(p[2],"Eyebrow",hair,new Vector3(.291f,.113f,z*.193f),new Vector3(.175f,.052f,.13f),-22,true);
-                Shape(p[1],"Lightning",Gold,new Vector3(0,.025f,z*.39f*width),new Vector3(.083f,.26f,.024f),-30,true);
-                if (profile == 0)
-                    Shape(p[2],"Moustache",hair,new Vector3(.34f,-.123f,z*.101f),new Vector3(.121f,.098f,.244f));
-                int arm = 3 + i*3, leg = 9 + i*3;
-                Shape(p[arm],"Upper arm",skin,Vector3.zero,new Vector3(.245f*width,.59f,.245f*width));
-                Shape(p[arm+1],"Forearm",skin,Vector3.zero,new Vector3(.213f,.544f,.213f));
-                Shape(p[arm+1],"Wrist tape",Ivory,new Vector3(0,.044f,0),new Vector3(.252f,.151f,.252f));
-                Shape(p[arm+2],"Glove",team,Vector3.zero,new Vector3(.445f,.479f,.422f));
-                Shape(p[arm+2],"Thumb",leather,new Vector3(.045f,-.131f,-z*.123f),new Vector3(.231f,.186f,.199f));
-                Shape(p[arm+2],"Patch",Ivory,new Vector3(-.045f,.023f,z*.201f),new Vector3(.138f,.091f,.035f),-27);
-                Shape(p[leg],"Thigh",leather,Vector3.zero,new Vector3(.286f,.608f,.306f));
-                Shape(p[leg+1],"Sock",Ivory,Vector3.zero,new Vector3(.205f,.55f,.201f));
-                Shape(p[leg+1],"Stripe",team,new Vector3(0,-.045f,0),new Vector3(.234f,.092f,.223f));
-                Shape(p[leg+2],"Boot",team,new Vector3(.07f,.02f,0),new Vector3(.46f,.234f,.246f));
-                Shape(p[leg+2],"Sole",Ink,new Vector3(.079f,-.065f,0),new Vector3(.479f,.089f,.247f));
+                Arm(3+i*3,2*i-1);
+                Leg(9+i*3,2*i-1);
             }
             return root;
+        }
+
+        static Transform Part(Transform parent, string name, Color color, Mesh mesh, Vector3 position,
+            Vector3? size = null, Quaternion? rotation = null)
+        {
+            var part = new GameObject(name).transform;
+            part.SetParent(parent,false);
+            part.localPosition = position;
+            part.localRotation = rotation ?? Quaternion.identity;
+            part.localScale = size ?? Vector3.one;
+            part.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            part.gameObject.AddComponent<MeshRenderer>().sharedMaterial = DemoArt.Material(color);
+            return part;
+        }
+
+        void Face()
+        {
+            Transform head = bones[2];
+            float ear = shape.eyes + new[]{.104f,-.124f,.255f}[profile];
+            float size = profile==1 ? .083f : .11f;
+            for (int z=-1;z<=1;z+=2)
+            {
+                Part(head,"Ear",shape.skin,Round,new Vector3(-.018f,ear,z*shape.EarWidth(ear))-head.position,
+                    new Vector3(.92f,1,.91f)*size);
+                float eye = z*shape.width*(profile==0?.46f:.512f);
+                Vector3 p = shape.Face(shape.eyes,eye,.009f);
+                Vector3 up = shape.Face(shape.eyes+.04f,eye)-shape.Face(shape.eyes-.04f,eye);
+                Part(head,"Eye",Ink,Shared("Eye",()=>Capsule(.047f,.024f,.024f)),
+                    p-head.position,Vector3.one*(profile==1?.88f:1.04f),Quaternion.FromToRotation(Vector3.up,up));
+            }
+            Part(head,"Mouth",Ink,Shared("Mouth",() => Capsule(.054f,.017f,.017f)),
+                shape.Face(shape.eyes-.127f,0,.009f)-head.position,Vector3.one,Quaternion.Euler(90,0,0));
+
+            if (profile == 0)
+            {
+                Part(head,"Plaster",Cotton,Shared("Bruno-PlasterA",() => shape.Patch(-1)),-head.position);
+                Part(head,"Plaster",Ivory,Shared("Bruno-PlasterB",() => shape.Patch(1)),-head.position);
+            }
+            else if (profile == 1)
+            {
+                var sprout = Shared("Flo-Sprout",() => Surface(20,24,(i,turn) =>
+                {
+                    float t = i/19f;
+                    float r = .043f + .053f*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.25f,.73f,t));
+                    if (t>.73f) r *= Mathf.Sqrt(Mathf.Clamp01(1-Mathf.Pow((t-.73f)/.27f,2)));
+                    var axis = Quaternion.Euler(t*78,0,0);
+                    var center = new Vector3(0,.438f*t-.17f*t*t,.263f*t*t);
+                    return center + axis*Ring(turn,0,r,r);
+                }));
+                for(int z=-1;z<=1;z+=2)
+                    Part(head,"Sprout",shape.skin,sprout,new Vector3(0,shape.top-.05f,0)-head.position,
+                        new Vector3(1,z<0?1:.86f,z),Quaternion.Euler(0,0,z*13));
+            }
+            else Part(head,"Headband",Ivory,Shared("Toni-Headband",shape.Headband),-head.position);
+        }
+
+        void Clothing()
+        {
+            Transform hips = bones[0];
+            Vector3 origin = Vector3.up*(shape.waist-(rig.slim ? 0 : .045f))-hips.position;
+            Vector3 cut = new Vector3(1,rig.slim ? 1 : 1.14f,1);
+            Part(hips,"Shorts",shape.cloth,Shared(shape.name+"-Shorts",() => shape.Shorts(0)),origin,cut);
+            Part(hips,"Waistband",Ivory,Shared(shape.name+"-Waistband",shape.Waistband),origin);
+            for (int i=1;i<=2;i++)
+            {
+                var stripe = Shared(shape.name+"-Stripe"+i,() => shape.Shorts(i));
+                for (int z=-1;z<=1;z+=2)
+                    Part(hips,"Stripe",Ivory,stripe,origin,new Vector3(1,cut.y,z));
+            }
+        }
+
+        void Arm(int n, int z)
+        {
+            float arm = shape.arm;
+            Transform fore = bones[n+1];
+            Part(bones[n],"Upper arm",shape.skin,Shared(shape.name+"-Upper",() =>
+                Capsule(.225f,arm*1.07f,arm)),Vector3.zero);
+            Part(fore,"Forearm",shape.skin,Shared(shape.name+"-Fore",() =>
+                Capsule(.213f,arm,arm*.965f)),Vector3.zero);
+            Part(fore,"Wrap",Cotton,Wrap,new Vector3(0,.038f,0),new Vector3(arm*1.064f,.036f,arm*1.064f));
+            Part(fore,"Wrap",Ivory,Wrap,new Vector3(0,.102f,0),new Vector3(arm*1.085f,.036f,arm*1.085f));
+            Part(fore,"Corner tape",team,Wrap,new Vector3(0,.011f,0),new Vector3(arm*1.078f,.012f,arm*1.078f));
+
+            Transform hand = bones[n+2];
+            var palm = new GameObject("Hand").transform;
+            palm.SetParent(hand,false);
+            palm.localScale = new Vector3(1,1,z)*shape.hand;
+            Part(palm,"Palm",shape.skin,Round,new Vector3(-.024f,0,0),new Vector3(.154f,.188f,.14f));
+            Part(palm,"Thumb",shape.skin,Shared("Thumb",() => Capsule(.048f,.088f,.079f)),
+                new Vector3(.013f,.064f,-.126f),Vector3.one,Quaternion.Euler(16,0,51));
+            var fingers = new Transform[3];
+            for (int j=0;j<fingers.Length;j++)
+            {
+                var finger = fingers[j] = new GameObject("Finger").transform;
+                finger.SetParent(palm,false);
+                finger.localPosition = new Vector3(j==1?.069f:.049f,(1-j)*.119f,.081f);
+                finger.localScale = Vector3.one*(j==2?.91f:1);
+                Part(finger,"Finger tip",shape.skin,Shared("Digit",() => Capsule(.054f,.067f,.074f)),
+                    new Vector3(.092f,0,0),Vector3.one,Quaternion.Euler(0,0,-90));
+                Part(finger,"Band",Ink,Wrap,new Vector3(.041f,0,0),new Vector3(.077f,.03f,.077f),
+                    Quaternion.Euler(0,0,-90));
+            }
+            palm.gameObject.AddComponent<FistPose>().Bind(bones[1],fingers,rig.handDepth);
+        }
+
+        void Leg(int n, int z)
+        {
+            float half = rig.leg*.5f;
+            Part(bones[n],"Thigh",shape.skin,Shared(shape.name+"-Thigh",() =>
+                Capsule(half,shape.leg*1.07f,shape.leg)),Vector3.zero);
+            Part(bones[n+1],"Shin",shape.skin,Shared(shape.name+"-Shin",() =>
+                Capsule(half-.02f,shape.leg,shape.leg*.91f)),Vector3.down*(rig.slim ? 0 : .024f),
+                new Vector3(1,rig.slim ? 1 : .94f,1));
+            var sole = Shared("Foot",() => Sculpt((-.10f,0),(-.10f,.76f),(-.094f,.9f),(-.08f,.976f),
+                (-.054f,1),(-.023f,.992f),(.012f,.946f),(.05f,.854f),(.08f,.724f),(.108f,.54f),
+                (.127f,.308f),(.135f,0)));
+            Part(bones[n+2],"Foot",shape.skin,sole,new Vector3(.07f,0,z*.015f),
+                new Vector3(rig.slim ? .225f : .262f,1,rig.slim ? .169f : .228f),Quaternion.Euler(0,-z*9,0));
         }
     }
 }

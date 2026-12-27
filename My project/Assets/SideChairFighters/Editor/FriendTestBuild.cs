@@ -52,7 +52,7 @@ namespace SCF
         [Serializable] sealed class Info
         {
             public string build=DemoVersion.Build, unity=Application.unityVersion, platform="Win64 Mono";
-            public string content=DemoVersion.Content, steamworks="2025.165.0", model=VoiceFiles.Model;
+            public string content=DemoVersion.Content, steamworks="2025.165.0", model=VoiceFiles.Model, englishModel=VoiceFiles.EnglishModel;
             public int protocol=DemoVersion.Protocol;
             public uint privateAppId=DemoVersion.AppId;
         }
@@ -92,7 +92,8 @@ namespace SCF
                     scenes=new[]{DemoSetup.ScenePath}, locationPathName=player,
                     target=BuildTarget.StandaloneWindows64, options=BuildOptions.CompressWithLz4
                 });
-                if (report.summary.result!=BuildResult.Succeeded)
+                if (report.summary.result!=BuildResult.Succeeded || report.summary.totalErrors>0 ||
+                    ShaderUtil.ShaderHasError(Shader.Find("Side Chair Fighters/Gym")))
                     throw new BuildFailedException("Windows-Player fehlgeschlagen. Unity-Log prüfen.");
             }
             finally

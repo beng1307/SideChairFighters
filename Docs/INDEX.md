@@ -12,12 +12,12 @@ Pfade ab Repository-Stamm. Die längste passende Zuordnung gilt. Die gemeinsame 
 | Steam | [Steam](Steam.md) | `My project/Assets/SideChairFighters/Scripts/Steam/` `My project/Packages/com.rlabrecque.steamworks.net/` `Tools/FriendTest/Steam-NOTICE.txt` | SteamTests | [Networking](Networking.md) |
 | Protokoll | [Networking](Networking.md) | `My project/Assets/SideChairFighters/Scripts/Networking/` | NetworkTests | [MatchFlow](MatchFlow.md) |
 | Spracherkennung | [Voice](Voice.md) | `My project/Assets/SideChairFighters/Scripts/Voice/` `My project/Assets/StreamingAssets/` `Tools/Voice/` | VoiceTests | [Commands](Commands.md) |
-| Deutsche Rufe | [Commands](Commands.md) | `My project/Assets/SideChairFighters/Scripts/Commands/` `My project/Assets/SideChairFighters/Data/Languages/` | VoiceTests | [Moves](Moves.md) |
+| Sprachbefehle | [Commands](Commands.md) | `My project/Assets/SideChairFighters/Scripts/Commands/` `My project/Assets/SideChairFighters/Data/Languages/` | VoiceTests | [Moves](Moves.md) |
 | Aktionen | [Moves](Moves.md) | `My project/Assets/SideChairFighters/Scripts/Moves/` `My project/Assets/SideChairFighters/Data/Moves/` | Combat | [Commands](Commands.md) |
 | Kontakt | [Combat](Combat.md) | `My project/Assets/SideChairFighters/Scripts/Combat/` `My project/Assets/SideChairFighters/Data/Rules/` `My project/Assets/SideChairFighters/Data/` | Combat | [Ragdolls](Ragdolls.md) |
-| Figuren | [Fighters](Fighters.md) | `My project/Assets/SideChairFighters/Scripts/Fighters/` `My project/Assets/SideChairFighters/Data/Fighters/` | Combat | [Combat](Combat.md) |
+| Figuren | [Fighters](Fighters.md) | `My project/Assets/SideChairFighters/Scripts/Fighters/` `My project/Assets/SideChairFighters/Models/` `My project/Assets/SideChairFighters/Data/Fighters/` | Combat | [Combat](Combat.md) |
 | Körper | [Ragdolls](Ragdolls.md) | `My project/Assets/SideChairFighters/Scripts/Physics/` `My project/Assets/SideChairFighters/Data/Rigs/` `My project/Assets/SideChairFighters/Prefabs/` | PlayMode | [Fighters](Fighters.md) |
-| Ring | [ArenaAndCamera](ArenaAndCamera.md) | `My project/Assets/SideChairFighters/Scripts/Presentation/Arena.cs` `My project/Assets/SideChairFighters/Materials/` | Spielbild | [Ragdolls](Ragdolls.md) |
+| Ring | [ArenaAndCamera](ArenaAndCamera.md) | `My project/Assets/SideChairFighters/Scripts/Presentation/Arena.cs` `My project/Assets/SideChairFighters/Editor/RingBuilder.cs` `My project/Assets/SideChairFighters/Materials/` | Spielbild | [Ragdolls](Ragdolls.md) |
 | Ablauf | [MatchFlow](MatchFlow.md) | `My project/Assets/SideChairFighters/Scripts/Match/` | NetworkTests | [MenuAndLobby](MenuAndLobby.md) |
 | Rückmeldung | [HUDAndAudio](HUDAndAudio.md) | `My project/Assets/SideChairFighters/Scripts/Presentation/` | Spielbild | [Combat](Combat.md) |
 | Paket | [BuildAndDelivery](BuildAndDelivery.md) | `My project/Assets/SideChairFighters/Editor/` `My project/ProjectSettings/` `My project/Packages/` `Tools/FriendTest/` | Entpacktest | [Steam](Steam.md) |

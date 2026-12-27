@@ -22,7 +22,7 @@ namespace SCF.Tests
             previous = Physics.simulationMode;
             Physics.simulationMode = SimulationMode.Script;
             floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            floor.transform.localScale = new Vector3(8,.2f,6);
+            floor.transform.localScale = new Vector3(8,.2f,8);
             floor.transform.position = new Vector3(0,-.1f,0);
             data = ScriptableObject.CreateInstance<FightCatalog>();
             Physics.SyncTransforms();
@@ -101,6 +101,12 @@ namespace SCF.Tests
         [TestCase(0,0)]
         [TestCase(1,1)]
         [TestCase(2,2)]
+        [TestCase(0,1)]
+        [TestCase(0,2)]
+        [TestCase(1,0)]
+        [TestCase(1,2)]
+        [TestCase(2,0)]
+        [TestCase(2,1)]
         public void QuickPunchHitsAcrossIdleCycle(int profile,int target)
         {
             for (int delay=0;delay<66;delay+=11)
@@ -129,6 +135,27 @@ namespace SCF.Tests
             Run(45);
             Assert.That(events,Does.Contain("miss1"));
             Assert.That(world.Fighter(0).Health,Is.EqualTo(97.6f).Within(.01f));
+        }
+
+        [TestCase(0,0)]
+        [TestCase(0,1)]
+        [TestCase(0,2)]
+        [TestCase(1,0)]
+        [TestCase(1,1)]
+        [TestCase(1,2)]
+        [TestCase(2,0)]
+        [TestCase(2,1)]
+        [TestCase(2,2)]
+        public void HooksKicksAndGripsReachEachBodyType(int profile,int target)
+        {
+            foreach (string id in new[]{"punch.heavy","kick.front","grab.short"})
+            {
+                Round(profile,target);
+                Assert.IsNull(world.TryMove(0,id));
+                Run(48,0,id=="kick.front" ? 11 : 8);
+                Assert.That(events,Does.Contain(id=="grab.short" ? "grab1" : "hit1"),id+trace);
+                trace="";
+            }
         }
 
         [TestCase(0)]
@@ -302,6 +329,127 @@ namespace SCF.Tests
             world.TryMove(0,"punch.quick");
             Run(50);
             CollectionAssert.AreEqual(new[]{"hit1"},events);
+        }
+
+        [TestCase(0,1,"punch.quick","hit")]
+        [TestCase(1,1,"punch.heavy","hit")]
+        [TestCase(0,2,"kick.front","hit")]
+        [TestCase(1,2,"grab.short","grab")]
+        [TestCase(1,1,"punch.quick","block")]
+        public void TurnAndContactAfterOrbit(int side, int arcs, string action, string cue)
+        {
+            Round();
+            for (int i=0;i<arcs;i++)
+            {
+                Assert.IsNull(world.TryMove(0,"move.circle"));
+                Run(100);
+            }
+            Assert.IsEmpty(events);
+            Vector3 delta = Vector3.ProjectOnPlane(world.Center(1)-world.Center(0),Vector3.up);
+            Assert.That(delta.magnitude,Is.EqualTo(data.rules.startingGap).Within(.12f));
+            if (arcs==1) Assert.That(delta.z,Is.LessThan(-1.1f));
+            else Assert.That(delta.x,Is.LessThan(-1.1f));
+            Assert.That(Vector3.Dot(world.Bones(0)[1].right,delta.normalized),Is.GreaterThan(.85f));
+            Assert.That(Vector3.Dot(world.Bones(1)[1].right,-delta.normalized),Is.GreaterThan(.85f));
+            var before = world.Center(1-side);
+            var heading = world.Fighter(side).Heading;
+            if (cue=="block") Assert.IsNull(world.TryMove(1-side,"guard.high"));
+            Assert.IsNull(world.TryMove(side,action));
+            Run(cue=="grab" ? 26 : 70,side);
+            CollectionAssert.AreEqual(new[]{cue+(1-side)},events,trace);
+            if (cue=="hit") Assert.That(Vector3.Dot(world.Center(1-side)-before,heading),Is.GreaterThan(.02f));
+        }
+
+        [Test]
+        public void SimultaneousCirclingAndStoppingKeepBodiesDynamic()
+        {
+            Round(0,1);
+            for (int p=0;p<2;p++)
+            {
+                Assert.IsNull(world.TryMove(p,"move.circle"));
+                foreach (var t in world.Bones(p))
+                {
+                    var body=t.GetComponent<Rigidbody>();
+                    Assert.IsFalse(body.isKinematic);
+                    Assert.AreEqual(RigidbodyConstraints.None,body.constraints);
+                }
+            }
+            var start=world.Center(0);
+            world.Tick();
+            Assert.AreEqual(start,world.Center(0),"The motor must not move any Transform directly.");
+            Physics.Simulate(.02f);
+            Run(26);
+            Assert.That(world.Center(0).z,Is.GreaterThan(.3f));
+            Assert.That(world.Center(1).z,Is.LessThan(-.3f));
+            Assert.IsNull(world.TryMove(0,"move.stop"));
+            Assert.IsNull(world.TryMove(1,"move.face"));
+            Run(50);
+            Assert.IsEmpty(events);
+            for (int p=0;p<2;p++)
+            {
+                Assert.AreEqual(Phase.Ready,world.Fighter(p).Phase);
+                Assert.AreEqual(Vector3.zero,world.Fighter(p).DesiredVelocity);
+                Assert.That(world.Bones(p)[0].GetComponent<Rigidbody>().linearVelocity.magnitude,Is.LessThan(.35f));
+                Assert.That(world.Bones(p)[0].position.y,Is.GreaterThan(.7f));
+            }
+        }
+
+        [Test]
+        public void DiagonalRetreatDuringWindupCanDodgeTheHook()
+        {
+            Round();
+            Assert.IsNull(world.TryMove(0,"punch.heavy"));
+            Assert.IsNull(world.TryMove(1,"step.out_left"));
+            Run(65,0,8);
+            Assert.That(world.Center(1).z,Is.LessThan(-.32f));
+            Assert.That(world.Center(1).x,Is.GreaterThan(.99f));
+            CollectionAssert.AreEqual(new[]{"miss0"},events,trace);
+            Assert.AreEqual(100,world.Fighter(1).Health);
+        }
+
+        [TestCase(-1,-1)]
+        [TestCase(1,-1)]
+        [TestCase(-1,1)]
+        [TestCase(1,1)]
+        public void WalkToCornerThenStrikeAlongRopes(int x, int z)
+        {
+            foreach (var normal in new[]{Vector3.left,Vector3.right,Vector3.back,Vector3.forward})
+            {
+                var wall = new GameObject("Perimeter");
+                wall.transform.SetParent(floor.transform,true);
+                wall.transform.position = normal*4.2f+Vector3.up*1.8f;
+                wall.AddComponent<BoxCollider>().size = normal.x!=0 ? new Vector3(.4f,4,8) : new Vector3(8,4,.4f);
+            }
+            Round();
+            int outside = x<0 ? 0 : 1;
+            for (int i=0;i<5;i++)
+            {
+                Assert.IsNull(world.TryMove(outside,"step.out"));
+                Assert.IsNull(world.TryMove(1-outside,"step.in"));
+                Run(35);
+            }
+            for (int i=0;i<7;i++)
+            {
+                Assert.IsNull(world.TryMove(0,z>0 ? "step.left" : "step.right"));
+                Assert.IsNull(world.TryMove(1,z>0 ? "step.right" : "step.left"));
+                Run(35);
+            }
+            Assert.IsEmpty(events);
+            Assert.That(world.Center(outside).x*x,Is.InRange(3.1f,3.8f));
+            for (int p=0;p<2;p++)
+            {
+                Assert.That(world.Center(p).z*z,Is.InRange(3.1f,3.8f));
+                Assert.That(world.Bones(p)[0].position.y,Is.GreaterThan(.7f));
+            }
+            Assert.IsNull(world.TryMove(outside,"punch.quick"));
+            Run(55,outside);
+            CollectionAssert.AreEqual(new[]{"hit"+(1-outside)},events,trace);
+            foreach (int side in new[]{0,1})
+            foreach (var part in world.Bones(side))
+            {
+                Assert.That(Mathf.Abs(part.position.x),Is.LessThan(4));
+                Assert.That(Mathf.Abs(part.position.z),Is.LessThan(4));
+            }
         }
 
         [Test]
